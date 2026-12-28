@@ -42,9 +42,30 @@ Ikon diturunkan otomatis dari logo SVG agar konsisten di semua ukuran:
 - Saat mode "Ikuti sistem" aktif, perubahan tema OS langsung diikuti tanpa memuat ulang halaman.
 - Seluruh teks telah diukur memenuhi **kontras WCAG AA** pada kedua tema.
 
+### Multi-bahasa (English / Bahasa Indonesia)
+- **Default: English.** Bahasa Indonesia tersedia penuh untuk seluruh antarmuka.
+- Pengalih bahasa ada di header setiap halaman, dan pemilihan lengkapnya di menu **Settings → Language**.
+- Urutan penentuan bahasa: cookie `aegira_lang` → parameter `?lang=id|en` → header
+  `Accept-Language` peramban → default **en**.
+- Pilihan tersimpan di cookie, sehingga langsung terpakai pada render berikutnya.
+- **Hasil pemindaian ikut multibahasa.** Setiap temuan disimpan bersama kunci terjemahannya,
+  sehingga laporan lama dapat ditampilkan dalam bahasa lain tanpa memindai ulang:
+  satu scan yang sama bisa dibaca dalam bahasa Inggris maupun Indonesia.
+- Laporan Markdown dan PDF mengikuti bahasa aktif saat diunduh.
+- Nama & deskripsi 21 modul pemeriksaan, label tingkat/status/grade/kategori, serta pesan
+  validasi semuanya diterjemahkan (lebih dari 400 kunci di `app/i18n/`).
+- Menambah bahasa baru: tambahkan kode pada `LANGUAGES` di `app/i18n/catalog.py`, lalu isi
+  terjemahan untuk setiap kunci. Tes `test_every_catalog_key_has_both_languages` akan
+  menandai kunci yang belum lengkap.
+
 ---
 
 ## Fitur
+
+### Multi-bahasa
+- Antarmuka **English** (default) dan **Bahasa Indonesia**, dapat diganti dari header atau
+  halaman Settings. Pilihan tersimpan pada cookie dan langsung berlaku.
+- Hasil pemindaian, laporan Markdown, serta PDF ikut mengikuti bahasa yang dipilih.
 
 ### Dashboard
 - Kartu ringkasan: jumlah website, pemindaian selesai, temuan berisiko, dan skor rata-rata + grade.
@@ -192,11 +213,13 @@ menyimpan hasilnya ke database sehingga grafik dan temuan langsung terisi.
 .venv/bin/python -m pytest -q
 ```
 
-23 tes mencakup: autentikasi, proteksi CSRF, CRUD website, penyimpanan konfigurasi,
+**33 tes** mencakup: autentikasi, proteksi CSRF, CRUD website, penyimpanan konfigurasi,
 perhitungan skor, alur pemindaian background end-to-end ke target lokal yang sengaja rentan,
-deteksi temuan nyata (header hilang, `.env` terbuka, XSS, SQLi), unduh laporan Markdown,
-unduh & validasi isi laporan PDF, filter temuan, alur ganti password, tema terang/gelap
-(default mengikuti sistem), halaman Pengaturan, serta ketersediaan logo & favicon.
+deteksi temuan nyata (header hilang, `.env` terbuka, XSS, SQLi), unduh laporan Markdown & PDF,
+filter temuan, ganti password, tema terang/gelap (default mengikuti sistem), halaman Pengaturan,
+logo & favicon, serta **multi-bahasa**: default Inggris, pengalihan ke Indonesia, penolakan
+bahasa tak dikenal, kelengkapan kunci terjemahan (UI + 21 modul check), dan verifikasi bahwa
+satu scan yang sama tampil berbeda bahasa tanpa memindai ulang.
 
 ## Struktur proyek
 
@@ -209,6 +232,10 @@ pentest/
 │   ├── db.py                # skema SQLite & seed admin
 │   ├── pdf.py               # generator laporan PDF (ReportLab)
 │   ├── theme.py             # preferensi tema (cookie, default sistem)
+│   ├── i18n/                # mesin multi-bahasa
+│   │   ├── __init__.py      # t(), resolver bahasa, render hasil scanner
+│   │   ├── catalog.py       # kunci UI (English/Indonesia)
+│   │   └── checks_catalog.py# kunci 21 modul pemeriksaan
 │   ├── report.py            # generator laporan Markdown
 │   ├── routes.py            # dashboard, websites, scan, temuan, check
 │   ├── services.py          # query statistik & detail

@@ -4,6 +4,45 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [2.1.0] — 2026-12-28
+
+Rilis **multi-bahasa**: antarmuka dan hasil pemindaian kini tersedia dalam
+**English (default)** dan **Bahasa Indonesia**.
+
+### Ditambahkan
+- **Mesin i18n** (`app/i18n/`) dengan katalog ~400 kunci: `t("kunci", **params)`,
+  resolver bahasa, dan helper render hasil scanner.
+- **Pemilih bahasa** di header setiap halaman dan di menu **Settings → Language**.
+- **Bahasa default: English**; Indonesia tersedia penuh untuk seluruh antarmuka.
+- Urutan penentuan bahasa: cookie `aegira_lang` → `?lang=` → `Accept-Language` → default `en`.
+- **Hasil pemindaian multibahasa**: temuan disimpan bersama kunci terjemahan
+  (`title_key`, `description_key`, `recommendation_key`, `params`), sehingga satu scan
+  dapat ditampilkan dalam bahasa berbeda **tanpa memindai ulang**.
+- Nama & deskripsi **21 modul pemeriksaan** beserta seluruh judul/deskripsi/rekomendasi
+  temuannya diterjemahkan ke dua bahasa.
+- Laporan **Markdown** dan **PDF** mengikuti bahasa aktif, termasuk kop, tabel, dan penutup.
+- Label tingkat keparahan, status check, status scan, status temuan, tingkat keyakinan,
+  grade, dan kategori semuanya terlokalisasi.
+- Migrasi database otomatis untuk menambah kolom kunci terjemahan pada tabel `findings`
+  (database lama tetap berfungsi; teks tersimpan dipakai sebagai fallback).
+- 10 tes baru: default Inggris, pengalihan bahasa dua arah, parameter `?lang=`,
+  penolakan bahasa tak dikenal, kelengkapan kunci (UI & check), serta verifikasi output
+  scan per bahasa. Total kini **33 tes**.
+
+### Diubah
+- `app/scanner/models.py`: `FindingDraft` kini berbasis `variant` + `params`, dan
+  `CheckOutcome` membawa `summary_key`/`summary_params` alih-alih teks siap pakai.
+- Seluruh modul `checks_*.py` mengembalikan kunci terjemahan (bukan teks Indonesia).
+- `run_scan(conn, scan_id, lang)` menerima bahasa; `ScanRunner.submit()` meneruskannya
+  sehingga teks hasil scan mengikuti bahasa pemilik scan.
+- Versi aplikasi naik ke **2.1.0**.
+
+### Diperbaiki
+- `KeyError: 'label'` pada laporan Markdown/PDF setelah label dipindah ke `label_key`.
+- `NameError` pada tabel pemeriksaan PDF (variabel loop menutupi alias terjemahan).
+- Judul halaman Temuan dan Pengaturan masih berbahasa Indonesia pada mode Inggris.
+- Error JS pada halaman Config dan Scan log (variabel terjemahan belum didefinisikan).
+
 ## [2.0.0] — 2026-12-28
 
 Rilis "identitas baru": aplikasi berganti nama menjadi **Aegira** dengan logo SVG, favicon,

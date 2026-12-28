@@ -8,6 +8,7 @@ Daftar rencana pengembangan Aegira. Urutan menandakan prioritas kasar.
 - [ ] **Penjadwalan scan otomatis** (harian/mingguan) dengan riwayat tren jangka panjang.
 - [ ] **Notifikasi** hasil scan (email/webhook Slack & Discord) ketika ditemukan temuan kritis.
 - [ ] **Perbandingan antar scan** untuk menandai temuan baru, temuan yang membaik, dan yang tetap ada.
+- [x] **Multi-bahasa** (English default + Bahasa Indonesia) untuk UI, hasil scan, dan laporan.
 - [ ] **Autentikasi multi-user** dengan peran (admin, auditor, hanya-baca) dan audit log aktivitas pengguna.
 
 ## Pemeriksaan tambahan
@@ -67,3 +68,4 @@ Daftar rencana pengembangan Aegira. Urutan menandakan prioritas kasar.
 - [x] Data demo, tes otomatis, README, CHANGELOG, dan halaman daftar check.
 - [x] Identitas Aegira: logo SVG, favicon lengkap, serta tema terang/gelap di halaman Pengaturan.
 - [x] Mode watch (`run.py --watch`) beserta panduan di README.
+- [x] Mesin i18n dengan English (default) & Bahasa Indonesia, termasuk lokalisasi hasil scan.

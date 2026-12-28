@@ -23,12 +23,8 @@ from .auth import csrf_protect, login_required
 from .constants import (
     APP_NAME,
     APP_VERSION,
-    CATEGORY_META,
     CATEGORY_ORDER,
-    CONFIDENCE_META,
     FINDING_STATUS_META,
-    GRADE_META,
-    SCAN_STATUS_META,
     SEVERITY_META,
     SEVERITY_ORDER,
     category_meta_localized,
