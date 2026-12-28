@@ -1,0 +1,15 @@
+{# Logo Aegira — perisai + garis pemindaian, dipakai di sidebar, header, dan login #}
+<svg class="{{ size_class|default('h-10 w-10') }} shrink-0" viewBox="0 0 64 64" role="img" aria-label="{{ app_name }}" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="aegiraGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.52" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#aegiraGrad)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5"/>
+  <path d="M32 14.8 L14.8 49.2" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M32 14.8 L49.2 49.2" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
+  <path d="M19.6 37.4 H44.4" fill="none" stroke="#ffffff" stroke-width="5.6" stroke-linecap="round"/>
+</svg>

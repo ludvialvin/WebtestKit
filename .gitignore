@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Database
+data/*.sqlite3
+data/*.sqlite3-wal
+data/*.sqlite3-shm
+
+# Lingkungan
+.env
+.env.*
+
+# Laporan hasil
+*.md.bak
+laporan-scan-*.md
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store

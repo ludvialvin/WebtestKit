@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0ea5e9">
+  <title>{{ t("login.title") }} · {{ app_name }}</title>
+  {% include "_favicon.html" %}
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('aegira-theme'); } catch (e) {}
+      var cookie = document.cookie.match(/(?:^|;\s*)aegira_theme=([^;]+)/);
+      stored = stored || (cookie ? decodeURIComponent(cookie[1]) : 'system');
+      if (['light', 'dark', 'system'].indexOf(stored) === -1) stored = 'system';
+      var dark = stored === 'dark' || (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    })();
+  </script>
+  <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    body { background: #f1f5f9; }
+    html.dark body { background: radial-gradient(circle at 20% 20%, #0b2b45 0%, #020617 45%, #020617 100%); }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(100, 116, 139, .12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(100, 116, 139, .12) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+  </style>
+</head>
+<body class="relative grid min-h-screen place-items-center p-4 text-slate-800 dark:text-slate-200">
+  <div class="pointer-events-none absolute inset-0 grid-bg opacity-60"></div>
+
+  <div class="fixed right-4 top-4 z-10">
+    {% include "_theme_toggle.html" %}
+  </div>
+
+  <div class="relative w-full max-w-md">
+    <div class="mb-7 text-center">
+      {% with size_class='h-16 w-16 mx-auto' %}{% include "_logo.html" %}{% endwith %}
+      <h1 class="mt-4 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ app_name }}</h1>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ t("app.tagline") }}</p>
+    </div>
+
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:shadow-none" style="backdrop-filter:blur(8px)">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="mb-4 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-sm text-sky-700 dark:text-sky-200">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% if error %}
+      <div class="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-200">{{ error }}</div>
+      {% endif %}
+      <form method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ next or '' }}">
+        <div>
+          <label for="username" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("login.username") }}</label>
+          <input id="username" name="username" autocomplete="username" required autofocus
+                 class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:text-slate-400"
+                 placeholder="admin">
+        </div>
+        <div>
+          <label for="password" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("login.password") }}</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required
+                 class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/30 dark:border-slate-700 dark:bg-slate-950/70 dark:text-slate-100 dark:placeholder:text-slate-500 dark:text-slate-400"
+                 placeholder="••••••••">
+        </div>
+        <button type="submit" class="w-full rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:from-sky-400 hover:to-indigo-500">
+          {{ t("login.submit") }}
+        </button>
+      </form>
+    </div>
+    <p class="mt-5 text-center text-xs text-slate-500 dark:text-slate-400">
+      {{ t("login.hint") }}
+    </p>
+  </div>
+</body>
+</html>

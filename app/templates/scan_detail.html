@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Scan #{{ scan.id }}{% endblock %}
+{% block page_title %}{{ t("scan.page_title", id=scan.id) }}{% endblock %}
+{% block page_subtitle %}{{ scan.website.name if scan.website else '-' }} · {{ scan.website.url if scan.website else '' }}{% endblock %}
+{% block header_actions %}
+  <a href="{{ url_for('main.website_detail_view', website_id=scan.website_id) }}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("scan.back_website") }}</a>
+  <a href="{{ url_for('main.scan_report_pdf_view', scan_id=scan.id) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-500/20" title="Unduh laporan PDF">
+    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M4 20h16a1 1 0 001-1V8.5L15.5 3H5a1 1 0 00-1 1v15a1 1 0 001 1z"/></svg>
+    {{ t("scan.download_pdf") }}
+  </a>
+  <a href="{{ url_for('main.scan_report', scan_id=scan.id) }}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs text-sky-700 dark:text-sky-300 hover:bg-sky-500/20">{{ t("scan.markdown") }}</a>
+{% endblock %}
+
+{% block content %}
+<div class="grid gap-5 xl:grid-cols-4">
+  <div class="card rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("common.score") }}</div>
+    <div class="mt-1 flex items-baseline gap-2">
+      <span class="text-4xl font-bold text-slate-900 dark:text-white">{{ scan.score if scan.score is not none else '—' }}</span>
+      {% if scan.grade %}<span class="rounded-md border px-2 py-0.5 text-sm font-bold {{ grade_meta[scan.grade].badge }}">{{ scan.grade }}</span>{% endif %}
+    </div>
+    <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ grade_meta[scan.grade].label if scan.grade and scan.grade in grade_meta else 'Belum dinilai' }}</div>
+  </div>
+  <div class="card rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("common.status") }}</div>
+    <div class="mt-2">
+      <span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs {{ scan_status_meta[scan.status].badge }}">
+        {% if scan.status in ('queued','running') %}<svg class="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>{% endif %}
+        {{ scan_status_meta[scan.status].label }}
+      </span>
+    </div>
+    <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">{{ scan.checks_done }}/{{ scan.checks_total }} check · {{ scan.progress }}%</div>
+    {% if scan.status == 'running' %}
+    <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div id="scanBar" class="h-full bg-cyan-400 transition-all" style="width: {{ scan.progress }}%"></div></div>
+    {% endif %}
+    {% if scan.error %}<p class="mt-2 text-[11px] text-red-700 dark:text-red-300">{{ scan.error }}</p>{% endif %}
+  </div>
+  <div class="card rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("common.time") }}</div>
+    <dl class="mt-2 space-y-1 text-[11px]">
+      <div class="flex justify-between gap-2"><dt class="text-slate-500 dark:text-slate-400">{{ t("common.start") }}</dt><dd class="text-slate-700 dark:text-slate-300">{{ scan.started_at | datetime_id }}</dd></div>
+      <div class="flex justify-between gap-2"><dt class="text-slate-500 dark:text-slate-400">{{ t("common.finish") }}</dt><dd class="text-slate-700 dark:text-slate-300">{{ scan.finished_at | datetime_id }}</dd></div>
+    </dl>
+  </div>
+  <div class="card rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("common.findings") }}</div>
+    <div class="mt-1 text-3xl font-bold text-slate-900 dark:text-white">{{ scan.findings|length }}</div>
+    <div class="mt-2 flex flex-wrap gap-1">
+      {% for sev in severity_order %}
+        {% set count = scan[sev + '_count'] %}
+        {% if count %}
+        <span class="rounded border px-1.5 py-0.5 text-[10px] {{ severity_meta[sev].badge }}">{{ severity_meta[sev].label }}: {{ count }}</span>
+        {% endif %}
+      {% endfor %}
+      {% if not scan.findings %}<span class="text-[11px] text-emerald-700 dark:text-emerald-300">Tidak ada temuan</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="mt-4 flex flex-wrap items-center gap-2 lg:hidden">
+  <a href="{{ url_for('main.website_detail_view', website_id=scan.website_id) }}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("scan.back_website") }}</a>
+  <a href="{{ url_for('main.scan_report_pdf_view', scan_id=scan.id) }}" class="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-500/20">
+    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M4 20h16a1 1 0 001-1V8.5L15.5 3H5a1 1 0 00-1 1v15a1 1 0 001 1z"/></svg>
+    {{ t("scan.download_pdf") }}
+  </a>
+  <a href="{{ url_for('main.scan_report', scan_id=scan.id) }}" class="rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs text-sky-700 dark:text-sky-300 hover:bg-sky-500/20">{{ t("scan.markdown") }}</a>
+</div>
+
+<div class="mt-5 grid gap-5 xl:grid-cols-2">
+  <div class="card rounded-2xl p-5">
+    <h2 class="mb-3 text-sm font-semibold text-slate-900 dark:text-white">{{ t("scan.checks_section", count=scan.checks|length) }}</h2>
+    <div class="space-y-2">
+      {% for c in scan.checks %}
+      <details class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/40">
+        <summary class="flex items-center gap-2.5 p-3">
+          <span class="h-2 w-2 shrink-0 rounded-full {{ check_status_meta[c.status].dot if c.status in check_status_meta else 'bg-slate-400 dark:bg-slate-500' }}"></span>
+          <span class="min-w-0 flex-1 truncate text-xs font-medium text-slate-800 dark:text-slate-200">{{ c.name }}</span>
+          <span class="shrink-0 text-[10px] text-slate-500 dark:text-slate-400">{{ c.duration_ms | duration }}</span>
+          <span class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] {{ check_status_meta[c.status].badge if c.status in check_status_meta else 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-400' }}">{{ check_status_meta[c.status].label if c.status in check_status_meta else c.status }}</span>
+          <span class="w-9 shrink-0 text-right text-[11px] font-semibold text-slate-700 dark:text-slate-300">{{ c.score if c.score is not none else '—' }}</span>
+        </summary>
+        <div class="border-t border-slate-200 dark:border-slate-800 px-3 py-3">
+          <p class="text-xs text-slate-600 dark:text-slate-400">{{ c.summary }}</p>
+          <div class="mt-2 flex gap-2 text-[10px] text-slate-500 dark:text-slate-600">
+            <span class="rounded bg-slate-100 dark:bg-slate-800/70 px-1.5 py-0.5 font-mono">{{ c.check_id }}</span>
+            <span class="rounded bg-slate-100 dark:bg-slate-800/70 px-1.5 py-0.5">{{ category_meta[c.category].label if c.category in category_meta else c.category }}</span>
+          </div>
+          {% if c.details_parsed %}
+          <pre class="mt-2 max-h-64 overflow-auto rounded-lg bg-white/85 dark:bg-slate-950/80 p-2.5 text-[10.5px] leading-relaxed text-slate-600 dark:text-slate-400">{{ c.details_parsed | tojson(indent=2) }}</pre>
+          {% endif %}
+        </div>
+      </details>
+      {% else %}
+      <p class="py-4 text-center text-xs text-slate-500 dark:text-slate-400">{{ t("scan.no_checks") }}</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card rounded-2xl p-5">
+    <h2 class="mb-3 text-sm font-semibold text-slate-900 dark:text-white">{{ t("scan.findings_section", count=scan.findings|length) }}</h2>
+    <div class="space-y-2">
+      {% for f in scan.findings %}
+      <details class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/40">
+        <summary class="flex items-start gap-2.5 p-3">
+          <span class="mt-1 h-2 w-2 shrink-0 rounded-full {{ severity_meta[f.severity].dot }}"></span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-xs font-medium text-slate-800 dark:text-slate-200">{{ f.title }}</span>
+            <span class="mt-0.5 block font-mono text-[10px] text-slate-500 dark:text-slate-600">{{ f.check_id }} · {{ confidence_meta[f.confidence].label if f.confidence in confidence_meta else f.confidence }}</span>
+          </span>
+          <span class="shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold {{ severity_meta[f.severity].badge }}">{{ severity_meta[f.severity].label }}</span>
+        </summary>
+        <div class="space-y-3 border-t border-slate-200 dark:border-slate-800 px-3 py-3 text-xs">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("scan.description") }}</div>
+            <p class="mt-0.5 whitespace-pre-line text-slate-700 dark:text-slate-300">{{ f.description }}</p>
+          </div>
+          {% if f.evidence %}
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("scan.evidence") }}</div>
+            <pre class="prose-evidence mt-0.5 max-h-52 overflow-auto rounded-lg bg-white/85 dark:bg-slate-950/80 p-2.5 text-[10.5px] text-slate-600 dark:text-slate-400">{{ f.evidence }}</pre>
+          </div>
+          {% endif %}
+          {% if f.recommendation %}
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("scan.recommendation") }}</div>
+            <p class="mt-0.5 text-emerald-300/90">{{ f.recommendation }}</p>
+          </div>
+          {% endif %}
+          {% if f.location %}
+          <div class="truncate text-[10px] text-slate-500 dark:text-slate-600">{{ t("scan.location") }}: <span class="font-mono">{{ f.location }}</span></div>
+          {% endif %}
+        </div>
+      </details>
+      {% else %}
+      <p class="py-4 text-center text-xs text-emerald-700 dark:text-emerald-300">{{ t("scan.no_findings") }}</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if scan.status in ('running','queued') %}
+<div class="mt-5 card rounded-2xl p-5">
+  <h2 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{{ t("scan.log_title") }}</h2>
+  <pre id="scanLog" class="max-h-64 overflow-auto rounded-lg bg-white/85 dark:bg-slate-950/80 p-3 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400"></pre>
+</div>
+<script>
+  window.AEGIRA_SCAN = { waiting: {{ t("scan.waiting") | tojson }} };
+  async function poll() {
+    const res = await fetch(`/scans/{{ scan.id }}/status`, { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const bar = document.getElementById('scanBar');
+    if (bar) bar.style.width = `${data.progress}%`;
+    const box = document.getElementById('scanLog');
+    if (box) {
+      box.textContent = data.logs.map(l => `[${l.ts.slice(11,19)}] ${l.message}`).join('\n') || window.AEGIRA_SCAN.waiting;
+      box.scrollTop = box.scrollHeight;
+    }
+    if (data.status === 'running' || data.status === 'queued') setTimeout(poll, 2000);
+    else setTimeout(() => location.reload(), 800);
+  }
+  poll();
+</script>
+{% endif %}
+{% endblock %}

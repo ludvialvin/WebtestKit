@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Websites{% endblock %}
+{% block page_title %}Websites{% endblock %}
+{% block page_subtitle %}{{ t("websites.page_subtitle") }}{% endblock %}
+{% block header_actions %}
+  <a href="{{ url_for('main.website_new') }}" class="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("dashboard.add_website") }}</a>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+    <span class="rounded-md bg-slate-100 dark:bg-slate-800/70 px-2 py-1 text-slate-700 dark:text-slate-300">{{ t("websites.count", count=sites|length) }}</span>
+    {% set scanning = sites | selectattr('is_scanning') | list | length %}
+    {% if scanning %}
+    <span class="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-1 text-cyan-700 dark:text-cyan-300">
+      <svg class="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
+      {{ scanning }} {{ t("websites.scanning") }}
+    </span>
+    {% endif %}
+  </div>
+  <div class="relative w-full sm:w-72">
+    <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="siteSearch" type="search" placeholder="{{ t('websites.search_placeholder') }}"
+           class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/70 py-2 pl-9 pr-3 text-sm text-slate-800 dark:text-slate-200 placeholder-slate-500 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">
+  </div>
+</div>
+
+{% if sites %}
+<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3" id="siteGrid">
+  {% for site in sites %}
+  <div class="card site-card rounded-2xl p-5 transition hover:border-slate-700" data-search="{{ (site.name ~ ' ' ~ site.url)|lower }}">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h3 class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ site.name }}</h3>
+          {% if site.is_scanning %}
+          <span class="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-medium text-cyan-700 dark:text-cyan-300">
+            <svg class="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
+            {{ t("websites.scanning_badge") }}
+          </span>
+          {% endif %}
+        </div>
+        <a href="{{ site.url }}" target="_blank" rel="noopener noreferrer" class="mt-0.5 block truncate text-xs text-sky-600 dark:text-sky-400 hover:text-sky-300 hover:underline">{{ site.url }}</a>
+      </div>
+      <div class="shrink-0 text-right">
+        {% if site.last_score is not none %}
+          {% set g = grade_for_score(site.last_score) %}
+          <span class="rounded-md border px-2 py-0.5 text-xs font-bold {{ grade_meta[g].badge }}">{{ g }}</span>
+          <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ site.last_score }}</div>
+        {% else %}
+          <span class="rounded-md border border-slate-300 dark:border-slate-700 px-2 py-0.5 text-[10px] text-slate-600 dark:text-slate-400">Belum discan</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if site.is_scanning %}
+    <div class="mt-3" data-scan-progress="{{ site.active_scan.id }}">
+      <div class="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+        <span class="truncate">{{ site.active_scan.current_check or t("websites.preparing") }}</span>
+        <span class="progress-value">{{ site.active_scan.progress }}%</span>
+      </div>
+      <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-sky-500 transition-all duration-500" style="width: {{ site.active_scan.progress }}%"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+      {% if site.risk_count %}
+        <span class="rounded border border-red-500/40 bg-red-500/10 px-1.5 py-0.5 text-red-700 dark:text-red-300">{{ t("websites.risky_findings", count=site.risk_count) }}</span>
+      {% elif site.last_scan_at %}
+        <span class="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-700 dark:text-emerald-300">{{ t("websites.no_risk") }}</span>
+      {% endif %}
+      <span class="text-slate-500 dark:text-slate-400">{{ t("websites.last_scan", time=(site.last_scan_at | datetime_id)) }}</span>
+    </div>
+
+    <div class="mt-4 flex items-center gap-2">
+      <a href="{{ url_for('main.website_detail_view', website_id=site.id) }}"
+         class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 px-3 py-2 text-center text-xs font-medium text-slate-800 dark:text-slate-200 hover:border-slate-600 hover:bg-slate-800">
+        {{ t("common.detail") }}
+      </a>
+      <a href="{{ url_for('main.website_config', website_id=site.id) }}"
+         class="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/60 px-3 py-2 text-center text-xs font-medium text-slate-800 dark:text-slate-200 hover:border-slate-600 hover:bg-slate-800">
+        {{ t("common.config") }}
+      </a>
+      <form method="post" action="{{ url_for('main.website_scan', website_id=site.id) }}"
+            onsubmit="return {{ 'false' if site.is_scanning else 'true' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ url_for('main.websites') }}">
+        <button type="submit" {% if site.is_scanning %}disabled title="{{ t('websites.scan_running_title') }}"{% endif %}
+                class="grid h-[34px] w-[38px] place-items-center rounded-lg border px-2 transition {{ 'cursor-not-allowed border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 text-slate-600' if site.is_scanning else 'border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-300 hover:bg-sky-500/25' }}">
+          {% if site.is_scanning %}
+          <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
+          {% else %}
+          <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          {% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div id="siteEmpty" class="hidden card rounded-2xl p-10 text-center">
+  <p class="text-sm text-slate-600 dark:text-slate-400">{{ t("websites.search_empty") }}</p>
+</div>
+{% else %}
+<div class="card rounded-2xl p-12 text-center">
+  <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400">
+    <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 4 5.8 4 9s-1.5 6-4 9c-2.5-3-4-5.8-4-9s1.5-6 4-9z"/></svg>
+  </div>
+  <h3 class="mt-4 text-base font-semibold text-slate-900 dark:text-white">{{ t("websites.empty_title") }}</h3>
+  <p class="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">{{ t("websites.empty_body") }}</p>
+  <a href="{{ url_for('main.website_new') }}" class="mt-5 inline-block rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("dashboard.add_website") }}</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if sites | selectattr('is_scanning') | list %}
+<script>
+  // Polling progres scan yang sedang berjalan pada kartu website
+  async function refreshProgress() {
+    const nodes = document.querySelectorAll('[data-scan-progress]');
+    let anyRunning = false;
+    for (const node of nodes) {
+      const scanId = node.dataset.scanProgress;
+      if (!scanId) continue;
+      try {
+        const res = await fetch(`/scans/${scanId}/status`, { headers: { 'X-Requested-With': 'fetch' } });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const bar = node.querySelector('.h-full');
+        const label = node.querySelector('.truncate');
+        const pct = node.querySelector('.progress-value');
+        if (bar) bar.style.width = `${data.progress}%`;
+        if (pct) pct.textContent = `${data.progress}%`;
+        if (label && data.current_check) label.textContent = data.current_check;
+        if (data.status === 'running' || data.status === 'queued') anyRunning = true;
+        else anyRunning = true; // trigger refresh penuh saat selesai
+      } catch (e) { /* abaikan */ }
+    }
+    if (anyRunning) setTimeout(refreshProgress, 2500);
+  }
+  setTimeout(refreshProgress, 1200);
+</script>
+{% endif %}
+<script>
+  const search = document.getElementById('siteSearch');
+  if (search) {
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll('.site-card').forEach(card => {
+        const match = !q || card.dataset.search.includes(q);
+        card.classList.toggle('hidden', !match);
+        if (match) visible++;
+      });
+      const empty = document.getElementById('siteEmpty');
+      if (empty) empty.classList.toggle('hidden', visible !== 0);
+    });
+  }
+</script>
+{% endblock %}

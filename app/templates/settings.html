@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan{% endblock %}
+{% block page_title %}{{ t("nav.settings") }}{% endblock %}
+{% block page_subtitle %}{{ t("settings.page_subtitle") }}{% endblock %}
+
+{% block content %}
+{% set options = [
+  ('light', t('theme.light'), t('settings.theme_light_desc'), 'M12 3v2m0 14v2M5.2 5.2l1.4 1.4m10.8 10.8l1.4 1.4M3 12h2m14 0h2M5.2 18.8l1.4-1.4M17.4 6.6l1.4-1.4M16 12a4 4 0 11-8 0 4 4 0 018 0z'),
+  ('dark', t('theme.dark'), t('settings.theme_dark_desc'), 'M20.4 14.5A8.5 8.5 0 019.5 3.6a8.5 8.5 0 1010.9 10.9z'),
+  ('system', t('theme.system'), t('settings.theme_system_desc'), 'M9 17h6m-8 4h10a1 1 0 001-1V4a1 1 0 00-1-1H7a1 1 0 00-1 1v16a1 1 0 001 1z')
+] %}
+
+<div class="grid gap-5 xl:grid-cols-3">
+  <div class="card rounded-2xl p-6 xl:col-span-2">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("settings.theme_title") }}</h2>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("settings.theme_hint") }}</p>
+      </div>
+      <span class="rounded-md border border-slate-200 px-2 py-1 text-[10.5px] font-medium text-slate-500 dark:text-slate-400 dark:border-slate-700 dark:text-slate-400" data-theme-badge>
+        {{ t("settings.active") }}: <span data-theme-current>{{ theme_raw|capitalize }}</span>
+      </span>
+    </div>
+
+    <form method="post" class="mt-5" id="themeForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="grid gap-3 sm:grid-cols-3">
+        {% for value, label, desc, icon_path in options %}
+        <label class="group relative cursor-pointer">
+          <input type="radio" name="theme" value="{{ value }}" class="peer sr-only" {{ 'checked' if theme_raw == value }}>
+          <span class="block h-full rounded-xl border border-slate-200 bg-white p-4 transition
+                       hover:border-slate-300 hover:bg-slate-50
+                       peer-checked:border-sky-500 peer-checked:bg-sky-500/5 peer-checked:ring-2 peer-checked:ring-sky-500/25
+                       dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-slate-600 dark:hover:bg-slate-900
+                       dark:peer-checked:border-sky-500 dark:peer-checked:bg-sky-500/10">
+            <span class="flex items-center justify-between">
+              <svg class="h-5 w-5 text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-slate-200" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="{{ icon_path }}"/></svg>
+              {% if value == 'system' %}
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 dark:bg-slate-800 dark:text-slate-400">{{ t("theme.default_badge") }}</span>
+              {% endif %}
+            </span>
+            <span class="mt-3 block text-sm font-medium text-slate-900 dark:text-slate-100">{{ label }}</span>
+            <span class="mt-1 block text-[11px] leading-snug text-slate-500 dark:text-slate-400">{{ desc }}</span>
+            <span class="mt-3 flex items-center gap-1.5 text-[10.5px] font-medium text-sky-700 opacity-0 transition peer-checked:opacity-100 dark:text-sky-300">
+              <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              {{ t("settings.selected") }}
+            </span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <!-- Pratinjau langsung -->
+      <div class="mt-5 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+        <div class="flex items-center justify-between border-b border-slate-200 bg-slate-100/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
+          <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">{{ t("settings.preview") }}</span>
+          <span class="text-[10px] text-slate-500 dark:text-slate-400">{{ t("settings.preview_hint") }}</span>
+        </div>
+        <div class="space-y-2.5 p-4" style="background:#f8fafc" data-preview-light>
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+            <span class="text-[11px] font-medium text-slate-700">{{ t("settings.preview_pass") }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+            <span class="text-[11px] font-medium text-slate-700">{{ t("settings.preview_warn") }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+            <span class="text-[11px] font-medium text-slate-700">{{ t("settings.preview_fail") }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">{{ t("settings.save_hint") }}</span>
+        <div class="flex gap-2">
+          <button type="button" data-theme-option="system" class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{{ t("settings.restore_default") }}</button>
+          <button type="submit" class="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("settings.save_theme") }}</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div class="space-y-5">
+    <div class="card rounded-2xl p-6">
+      <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("settings.language_title") }}</h3>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("settings.language_hint") }}</p>
+      <form method="post" action="{{ url_for('main.set_language') }}" class="mt-3 space-y-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ url_for('main.settings') }}">
+        {% for option in language_options %}{% set code = option.code %}{% set name = option.name %}{% set short = option.short %}
+        <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/50 dark:hover:border-slate-600 dark:hover:bg-slate-900 {{ 'border-sky-500 bg-sky-500/5 ring-1 ring-sky-500/25 dark:border-sky-500 dark:bg-sky-500/10' if code == lang }}">
+          <input type="radio" name="lang" value="{{ code }}" {{ 'checked' if code == lang }} class="h-4 w-4 border-slate-300 text-sky-500 focus:ring-sky-500/40 dark:border-slate-600 dark:bg-slate-900">
+          <span class="grid h-5 w-7 place-items-center rounded bg-slate-100 text-[9px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ short }}</span>
+          <span class="flex-1 text-xs font-medium text-slate-800 dark:text-slate-200">{{ name }}</span>
+          {% if code == 'en' %}<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">{{ t("theme.default_badge") }}</span>{% endif %}
+        </label>
+        {% endfor %}
+        <button type="submit" class="w-full rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("settings.save_language") }}</button>
+      </form>
+    </div>
+
+    <div class="card rounded-2xl p-6">
+      <div class="flex items-center gap-3">
+        {% with size_class='h-12 w-12' %}{% include "_logo.html" %}{% endwith %}
+        <div>
+          <div class="text-sm font-semibold text-slate-900 dark:text-white">{{ app_name }}</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">v{{ app_version }} · {{ app_tagline }}</div>
+        </div>
+      </div>
+      <dl class="mt-4 space-y-2 border-t border-slate-200 pt-4 text-xs dark:border-slate-800">
+        <div class="flex justify-between gap-3"><dt class="text-slate-500 dark:text-slate-400">{{ t("settings.registered_websites") }}</dt><dd class="font-medium text-slate-800 dark:text-slate-200">{{ total_sites }}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-slate-500 dark:text-slate-400">{{ t("settings.total_scans") }}</dt><dd class="font-medium text-slate-800 dark:text-slate-200">{{ total_scans }}</dd></div>
+        <div class="flex justify-between gap-3"><dt class="text-slate-500 dark:text-slate-400">{{ t("settings.check_count") }}</dt><dd class="font-medium text-slate-800 dark:text-slate-200">{{ checks_count|default('21') }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card rounded-2xl p-6">
+      <h3 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("settings.account") }}</h3>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("settings.account_hint") }} <span class="font-medium text-slate-700 dark:text-slate-300">{{ current_user.username }}</span> ({{ current_user.role }}).</p>
+      <a href="{{ url_for('auth.change_password') }}" class="mt-3 inline-block rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{{ t("settings.change_password") }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById('themeForm');
+    if (!form) return;
+    // Pratinjau seketika saat memilih kartu tema.
+    form.querySelectorAll('input[name="theme"]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        window.AegiraTheme.apply(input.value, true);
+        var current = document.querySelector('[data-theme-current]');
+        if (current) current.textContent = (input.value === 'system' ? 'System' : input.value.charAt(0).toUpperCase() + input.value.slice(1));
+      });
+    });
+    var reset = document.querySelector('[data-theme-option="system"]');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        var input = form.querySelector('input[value="system"]');
+        if (input) { input.checked = true; input.dispatchEvent(new Event('change')); }
+        form.submit();
+      });
+    }
+  })();
+</script>
+{% endblock %}

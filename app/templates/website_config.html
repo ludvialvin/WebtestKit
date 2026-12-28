@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Config · {{ site.name }}{% endblock %}
+{% block page_title %}{{ t("config.page_title") }}{% endblock %}
+{% block page_subtitle %}{{ site.name }} · {{ site.url }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-5xl">
+  <a href="{{ url_for('main.website_detail_view', website_id=site.id) }}" class="mb-4 inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-200">
+    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    {{ t("config.back") }}
+  </a>
+
+  {% if error %}
+  <div class="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-200">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" class="space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="card rounded-2xl p-5">
+      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("config.general") }}</h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="timeout">{{ t("config.timeout") }}</label>
+          <input id="timeout" name="timeout" type="number" min="1" max="120" value="{{ config.timeout }}"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="max_requests">{{ t("config.max_requests") }}</label>
+          <input id="max_requests" name="max_requests" type="number" min="10" max="1000" value="{{ config.max_requests }}"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="user_agent">{{ t("config.user_agent") }}</label>
+          <input id="user_agent" name="user_agent" value="{{ config.user_agent }}"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="ports">{{ t("config.ports") }}</label>
+          <textarea id="ports" name="ports" rows="3"
+                    class="w-full resize-y rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">{{ ports_text }}</textarea>
+          <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ t("config.ports_hint") }}</p>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="extra_paths">{{ t("config.extra_paths") }}</label>
+          <textarea id="extra_paths" name="extra_paths" rows="3" placeholder="/internal/config.json&#10;/.env.local"
+                    class="w-full resize-y rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">{{ extra_paths_text }}</textarea>
+        </div>
+        <label class="flex items-center gap-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5 sm:col-span-2">
+          <input type="checkbox" name="verify_tls" {{ 'checked' if config.verify_tls }}
+                 class="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500/40">
+          <span class="text-xs text-slate-700 dark:text-slate-300">{{ t("config.verify_tls") }}</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("config.checks_title") }}</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("config.checks_hint") }}</p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="selectAll" class="rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[11px] text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("config.select_all") }}</button>
+          <button type="button" id="selectNone" class="rounded-md border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[11px] text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("config.select_none") }}</button>
+        </div>
+      </div>
+      <div class="mt-4 space-y-5">
+        {% for category, items in checks_by_cat.items() %}
+          {% if items %}
+          <div>
+            <div class="mb-2 flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full" style="background: {{ category_meta[category].color if category in category_meta else '#64748b' }}"></span>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ category_meta[category].label if category in category_meta else category }}</h3>
+              <span class="text-[11px] text-slate-500 dark:text-slate-600">{{ category_meta[category].description if category in category_meta else '' }}</span>
+            </div>
+            <div class="grid gap-2 sm:grid-cols-2">
+              {% for item in items %}
+              <label class="check-item flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/40 p-3 transition hover:border-slate-700">
+                <input type="checkbox" name="checks" value="{{ item.spec.id }}" {{ 'checked' if item.enabled }}
+                       class="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500/40 check-toggle">
+                <span class="min-w-0">
+                  <span class="block text-xs font-medium text-slate-800 dark:text-slate-200">{{ t(item.spec.name_key) }}</span>
+                  <span class="block text-[11px] leading-snug text-slate-500 dark:text-slate-400">{{ t(item.spec.description_key) }}</span>
+                  <span class="mt-1 block font-mono text-[10px] text-slate-500 dark:text-slate-600">{{ item.spec.id }} · {{ t("config.weight") }} {{ item.spec.weight }}</span>
+                </span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-3">
+      <span class="text-[11px] text-slate-500 dark:text-slate-400" id="checkCount"></span>
+      <div class="flex gap-2">
+        <a href="{{ url_for('main.website_detail_view', website_id=site.id) }}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("common.cancel") }}</a>
+        <button type="submit" class="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("config.save") }}</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.AEGIRA_CFG = { selected: {{ t("config.selected_count") | tojson }} };
+</script>
+<script>
+  const toggles = () => Array.from(document.querySelectorAll('.check-toggle'));
+  const counter = document.getElementById('checkCount');
+  function updateCount() {
+    const total = toggles().length;
+    const on = toggles().filter(t => t.checked).length;
+    if (counter) counter.textContent = window.AEGIRA_CFG.selected.replace('{on}', on).replace('{total}', total);
+    document.querySelectorAll('.check-item').forEach(label => {
+      const input = label.querySelector('input');
+      label.classList.toggle('border-sky-500/40', input.checked);
+      label.classList.toggle('bg-sky-500/5', input.checked);
+    });
+  }
+  toggles().forEach(t => t.addEventListener('change', updateCount));
+  document.getElementById('selectAll').addEventListener('click', () => { toggles().forEach(t => t.checked = true); updateCount(); });
+  document.getElementById('selectNone').addEventListener('click', () => { toggles().forEach(t => t.checked = false); updateCount(); });
+  updateCount();
+</script>
+{% endblock %}

@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}{{ t("dashboard.page_subtitle") }}{% endblock %}
+{% block header_actions %}
+  <a href="{{ url_for('main.website_new') }}" class="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("dashboard.add_website") }}</a>
+{% endblock %}
+
+{% block content %}
+{% set sc = stats.severity_counts %}
+{% set cs = stats.check_status_counts %}
+
+<!-- Kartu statistik -->
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  {% set cards = [
+    (t('dashboard.stat_websites'), stats.website_count, t('dashboard.stat_websites_sub'), 'sky'),
+    (t('dashboard.stat_scans'), stats.done_count, t('dashboard.stat_scans_sub', count=stats.scan_count), 'indigo'),
+    (t('dashboard.stat_risk'), stats.total_findings_risk, t('dashboard.stat_risk_sub'), 'red'),
+    (t('dashboard.stat_score'), (stats.avg_score if stats.avg_score is not none else '—'), 'Grade ' ~ (stats.avg_grade or '—'), 'emerald')
+  ] %}
+  {% for label, value, sub, tone in cards %}
+  <div class="card rounded-2xl p-5">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ label }}</div>
+        <div class="mt-2 text-3xl font-semibold text-slate-900 dark:text-white">{{ value }}</div>
+        <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ sub }}</div>
+      </div>
+      <div class="grid h-10 w-10 place-items-center rounded-xl {% if tone == 'sky' %}bg-sky-500/15 text-sky-300{% elif tone == 'indigo' %}bg-indigo-500/15 text-indigo-300{% elif tone == 'red' %}bg-red-500/15 text-red-300{% else %}bg-emerald-500/15 text-emerald-300{% endif %}">
+        <span class="text-lg font-bold">●</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if stats.running_count %}
+<div class="mt-4 flex items-center gap-3 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-700 dark:text-cyan-200">
+  <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
+  <span>{{ t("dashboard.running_banner", count=stats.running_count) }}</span>
+  <a href="{{ url_for('main.websites') }}" class="ml-auto text-xs font-semibold text-cyan-800 dark:text-cyan-100 underline">{{ t("dashboard.view") }}</a>
+</div>
+{% endif %}
+
+<!-- Grafik -->
+<div class="mt-5 grid gap-5 xl:grid-cols-3">
+  <div class="card rounded-2xl p-5 xl:col-span-2">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.trend_title") }}</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.trend_sub") }}</p>
+      </div>
+      <span class="rounded-md bg-slate-100 dark:bg-slate-800/70 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-400">{{ t("dashboard.score_range") }}</span>
+    </div>
+    <div class="h-64"><canvas id="trendChart"></canvas></div>
+  </div>
+
+  <div class="card rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.severity_title") }}</h2>
+    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.severity_sub") }}</p>
+    <div class="mt-4 h-52"><canvas id="severityChart"></canvas></div>
+    <div class="mt-4 space-y-1.5">
+      {% for sev in severity_order %}
+      <div class="flex items-center gap-2 text-xs">
+        <span class="h-2 w-2 rounded-full {{ severity_meta[sev].dot }}"></span>
+        <span class="flex-1 text-slate-600 dark:text-slate-400">{{ severity_meta[sev].label }}</span>
+        <span class="font-semibold text-slate-800 dark:text-slate-200">{{ sc.get(sev, 0) }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="mt-5 grid gap-5 xl:grid-cols-3">
+  <div class="card rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.check_status_title") }}</h2>
+    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.check_status_sub") }}</p>
+    <div class="mt-4 h-56"><canvas id="statusChart"></canvas></div>
+  </div>
+
+  <div class="card rounded-2xl p-5 xl:col-span-2">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.category_title") }}</h2>
+    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.category_sub") }}</p>
+    <div class="mt-4 h-56"><canvas id="categoryChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Website paling berisiko & scan terbaru -->
+<div class="mt-5 grid gap-5 xl:grid-cols-2">
+  <div class="card rounded-2xl p-5">
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.risk_sites") }}</h2>
+      <a href="{{ url_for('main.websites') }}" class="text-xs text-sky-600 dark:text-sky-400 hover:text-sky-300">{{ t("dashboard.all_websites") }}</a>
+    </div>
+    {% if stats.risk_sites %}
+    <div class="space-y-3">
+      {% for site in stats.risk_sites %}
+      <a href="{{ url_for('main.website_detail_view', website_id=site.id) }}" class="block rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-3 transition hover:border-slate-700 hover:bg-slate-900">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="truncate text-sm font-medium text-slate-900 dark:text-slate-100">{{ site.name }}</div>
+            <div class="truncate text-xs text-slate-500 dark:text-slate-400">{{ site.url }}</div>
+          </div>
+          <div class="shrink-0 text-right">
+            {% if site.last_score is not none %}
+              {% set g = grade_for_score(site.last_score) %}
+              <span class="rounded-md border px-2 py-0.5 text-xs font-semibold {{ grade_meta[g].badge }}">{{ g }}</span>
+              <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ site.last_score }}</div>
+            {% else %}
+              <span class="rounded-md border border-slate-300 dark:border-slate-700 px-2 py-0.5 text-[11px] text-slate-600 dark:text-slate-400">{{ t("dashboard.not_scanned") }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if site.latest_scan %}
+        <div class="mt-2.5 flex flex-wrap gap-1.5">
+          {% for sev in severity_order %}
+            {% if site.severity_counts.get(sev, 0) %}
+            <span class="rounded border px-1.5 py-0.5 text-[10px] font-medium {{ severity_meta[sev].badge }}">{{ severity_meta[sev].label }}: {{ site.severity_counts[sev] }}</span>
+            {% endif %}
+          {% endfor %}
+          {% if not site.risk_count %}<span class="text-[11px] text-emerald-700 dark:text-emerald-300">{{ t("dashboard.no_risk_findings") }}</span>{% endif %}
+        </div>
+        {% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t("dashboard.no_websites") }} <a href="{{ url_for('main.website_new') }}" class="text-sky-600 dark:text-sky-400 hover:underline">{{ t("dashboard.add_now") }}</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card rounded-2xl p-5">
+    <h2 class="mb-4 text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.recent_scans") }}</h2>
+    {% if stats.recent_scans %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <tr><th class="pb-2 font-medium">{{ t("common.website") }}</th><th class="pb-2 font-medium">{{ t("common.status") }}</th><th class="pb-2 font-medium">{{ t("common.score") }}</th><th class="pb-2 font-medium">{{ t("common.findings") }}</th><th class="pb-2 font-medium">{{ t("common.time") }}</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          {% for s in stats.recent_scans %}
+          <tr class="hover:bg-slate-900/50">
+            <td class="py-2.5 pr-3">
+              <a href="{{ url_for('main.scan_view', scan_id=s.id) }}" class="font-medium text-slate-800 dark:text-slate-200 hover:text-sky-300">{{ s.website_name }}</a>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">#{{ s.id }}</div>
+            </td>
+            <td class="py-2.5 pr-3">
+              <span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] {{ scan_status_meta[s.status].badge }}">
+                {% if s.status in ('queued','running') %}<svg class="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>{% endif %}
+                {{ scan_status_meta[s.status].label }}
+              </span>
+              {% if s.status == 'running' %}<div class="mt-1 text-[10px] text-slate-500 dark:text-slate-400">{{ s.progress }}%</div>{% endif %}
+            </td>
+            <td class="py-2.5 pr-3 text-slate-700 dark:text-slate-300">{{ s.score if s.score is not none else '—' }}</td>
+            <td class="py-2.5 pr-3 text-slate-700 dark:text-slate-300">{{ s.findings_count }}</td>
+            <td class="py-2.5 text-[11px] text-slate-500 dark:text-slate-400">{{ s.finished_at or s.created_at | datetime_id }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ t("dashboard.no_scans") }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const chartData = {{ chart_data | tojson }};
+  const gridColor = 'rgba(148,163,184,.14)';
+  const tickColor = '#94a3b8';
+  Chart.defaults.color = tickColor;
+  Chart.defaults.font.family = "ui-sans-serif, system-ui, sans-serif";
+  Chart.defaults.font.size = 11;
+
+  // Tren skor
+  const trendCtx = document.getElementById('trendChart');
+  const trendGradient = trendCtx.getContext('2d').createLinearGradient(0, 0, 0, 260);
+  trendGradient.addColorStop(0, 'rgba(56,189,248,.45)');
+  trendGradient.addColorStop(1, 'rgba(56,189,248,0)');
+  const trendLabels = chartData.trend.map(t => t.label);
+  const trendValues = chartData.trend.map(t => t.value);
+  new Chart(trendCtx, {
+    type: 'line',
+    data: {
+      labels: trendLabels.length ? trendLabels : ['Belum ada data'],
+      datasets: [{
+        label: 'Skor',
+        data: trendValues.length ? trendValues : [0],
+        borderColor: '#38bdf8',
+        backgroundColor: trendGradient,
+        borderWidth: 2,
+        fill: true,
+        tension: .35,
+        pointRadius: 3,
+        pointBackgroundColor: '#0ea5e9',
+        pointBorderColor: '#0f172a',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Skor: ' + c.parsed.y } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+        y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { stepSize: 25 } }
+      }
+    }
+  });
+
+  // Donut severity
+  new Chart(document.getElementById('severityChart'), {
+    type: 'doughnut',
+    data: {
+      labels: chartData.severity.map(s => s.label),
+      datasets: [{ data: chartData.severity.map(s => s.value), backgroundColor: chartData.severity.map(s => s.color), borderColor: '#0f172a', borderWidth: 2, hoverOffset: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
+  });
+
+  // Status check
+  new Chart(document.getElementById('statusChart'), {
+    type: 'bar',
+    data: {
+      labels: chartData.checkStatus.map(s => s.label),
+      datasets: [{
+        data: chartData.checkStatus.map(s => s.value),
+        backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#38bdf8', '#a78bfa'],
+        borderRadius: 6, barThickness: 34
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } } }
+    }
+  });
+
+  // Radar kategori
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'radar',
+    data: {
+      labels: chartData.category.map(c => c.label),
+      datasets: [{
+        label: 'Skor rata-rata',
+        data: chartData.category.map(c => c.value === null ? 0 : c.value),
+        borderColor: '#818cf8',
+        backgroundColor: 'rgba(129,140,248,.22)',
+        pointBackgroundColor: '#818cf8',
+        pointBorderColor: '#0f172a',
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' Skor: ' + c.parsed.r } } },
+      scales: { r: { beginAtZero: true, max: 100, grid: { color: gridColor }, angleLines: { color: gridColor }, pointLabels: { color: tickColor }, ticks: { display: false, stepSize: 25 } } }
+    }
+  });
+</script>
+{% endblock %}

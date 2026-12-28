@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Temuan{% endblock %}
+{% block page_title %}{{ t("nav.findings") }}{% endblock %}
+{% block page_subtitle %}{{ t("findings.page_subtitle") }}{% endblock %}
+
+{% block content %}
+<form method="get" class="card mb-5 flex flex-wrap items-end gap-3 rounded-2xl p-4">
+  <div>
+    <label class="mb-1 block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400" for="severity">{{ t("findings.level") }}</label>
+    <select id="severity" name="severity" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500">
+      <option value="">{{ t("common.all") }}</option>
+      {% for sev in severity_order %}
+      <option value="{{ sev }}" {{ 'selected' if filters.severity == sev }}>{{ severity_meta[sev].label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="mb-1 block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400" for="status">{{ t("common.status") }}</label>
+    <select id="status" name="status" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500">
+      <option value="">{{ t("common.all") }}</option>
+      {% for key, meta in finding_status_meta.items() %}
+      <option value="{{ key }}" {{ 'selected' if filters.status == key }}>{{ meta.label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="mb-1 block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400" for="website">{{ t("findings.website") }}</label>
+    <select id="website" name="website" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-2.5 py-2 text-xs text-slate-800 dark:text-slate-200 outline-none focus:border-sky-500">
+      <option value="">{{ t("common.all") }}</option>
+      {% for s in sites %}
+      <option value="{{ s.id }}" {{ 'selected' if filters.website == s.id }}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <label class="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-300">
+    <input type="checkbox" name="latest" value="1" {{ 'checked' if filters.latest }} class="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500"> {{ t("findings.latest_only") }}
+  </label>
+  <button class="rounded-lg bg-slate-100 dark:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-700">{{ t("common.apply") }}</button>
+  <a href="{{ url_for('main.findings') }}" class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-300">{{ t("common.reset") }}</a>
+  <span class="ml-auto text-xs text-slate-500 dark:text-slate-400">{{ t("findings.shown", count=findings|length) }}</span>
+</form>
+
+<div class="space-y-2">
+  {% for f in findings %}
+  <div class="card rounded-xl p-4">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded border px-1.5 py-0.5 text-[10px] font-semibold {{ severity_meta[f.severity].badge }}">{{ severity_meta[f.severity].label }}</span>
+          <span class="rounded border px-1.5 py-0.5 text-[10px] {{ finding_status_meta[f.status].badge if f.status in finding_status_meta else 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-400' }}">{{ finding_status_meta[f.status].label if f.status in finding_status_meta else f.status }}</span>
+          <h3 class="text-sm font-medium text-slate-900 dark:text-slate-100">{{ f.title }}</h3>
+        </div>
+        <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-400">{{ f.description }}</p>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-[10.5px] text-slate-500 dark:text-slate-400">
+          <a href="{{ url_for('main.website_detail_view', website_id=f.website_id) }}" class="text-sky-600 dark:text-sky-400 hover:text-sky-300">{{ f.website_name }}</a>
+          <span>·</span>
+          <a href="{{ url_for('main.scan_view', scan_id=f.scan_id) }}" class="hover:text-slate-300">scan #{{ f.scan_id }}</a>
+          <span>·</span>
+          <span class="font-mono">{{ f.category }}</span>
+          <span>·</span>
+          <span>{{ f.created_at | datetime_id }}</span>
+        </div>
+        {% if f.evidence %}
+        <details class="mt-2">
+          <summary class="text-[11px] text-sky-600 dark:text-sky-400 hover:text-sky-300">{{ t("findings.show_evidence") }}</summary>
+          <pre class="prose-evidence mt-1.5 max-h-48 overflow-auto rounded-lg bg-white/85 dark:bg-slate-950/80 p-2.5 text-[10.5px] text-slate-600 dark:text-slate-400">{{ f.evidence }}</pre>
+        </details>
+        {% endif %}
+      </div>
+      <form method="post" action="{{ url_for('main.finding_status', finding_id=f.id) }}" class="flex shrink-0 items-center gap-1.5">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <select name="status" class="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-2 py-1 text-[11px] text-slate-700 dark:text-slate-300">
+          {% for key, meta in finding_status_meta.items() %}
+          <option value="{{ key }}" {{ 'selected' if f.status == key }}>{{ meta.label }}</option>
+          {% endfor %}
+        </select>
+        <button class="rounded-md border border-slate-300 dark:border-slate-700 px-2 py-1 text-[11px] text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("findings.save_status") }}</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="card rounded-2xl p-12 text-center">
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t("findings.empty") }}</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

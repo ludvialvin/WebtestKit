@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Daftar Check{% endblock %}
+{% block page_title %}{{ t("nav.checks") }}{% endblock %}
+{% block page_subtitle %}{{ t("checks.page_subtitle", count=checks|length) }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  {% for category in category_order %}
+  <span class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/60 px-2.5 py-1 text-[11px] text-slate-700 dark:text-slate-300">
+    <span class="h-2 w-2 rounded-full" style="background: {{ category_meta[category].color }}"></span>
+    {{ category_meta[category].label }}
+    <span class="text-slate-500 dark:text-slate-400">{{ checks | selectattr('category', 'equalto', category) | list | length }}</span>
+  </span>
+  {% endfor %}
+</div>
+
+<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  {% for check in checks %}
+  <div class="card rounded-2xl p-5">
+    <div class="flex items-start justify-between gap-2">
+      <span class="rounded border px-1.5 py-0.5 text-[10px]" style="border-color: {{ category_meta[check.category].color }}55; color: {{ category_meta[check.category].color }}; background: {{ category_meta[check.category].color }}14">
+        {{ category_meta[check.category].label }}
+      </span>
+      <span class="text-[10px] text-slate-500 dark:text-slate-600">bobot {{ check.weight }}</span>
+    </div>
+    <h3 class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{{ t(check.name_key) }}</h3>
+    <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{{ t(check.description_key) }}</p>
+    <div class="mt-3 flex items-center justify-between text-[10px]">
+      <code class="rounded bg-slate-100 dark:bg-slate-800/70 px-1.5 py-0.5 font-mono text-slate-500 dark:text-slate-400">{{ check.id }}</code>
+      <span class="{{ 'text-emerald-400' if check.default_enabled else 'text-slate-500 dark:text-slate-400' }}">{{ t('checks.default_on') if check.default_enabled else t('checks.default_off') }}</span>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
+  <strong>{{ t("checks.ethics_title") }}</strong> {{ t("checks.ethics_body") }}
+</div>
+{% endblock %}
