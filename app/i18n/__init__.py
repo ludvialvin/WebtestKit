@@ -23,11 +23,12 @@ from .catalog import (
     SUPPORTED_LANGUAGES,
 )
 from .checks_catalog import CHECKS_CATALOG
+from .checks_catalog_extra import NEW_CHECKS_CATALOG
 
 COOKIE_NAME = "aegira_lang"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365  # satu tahun
 
-TRANSLATIONS: dict[str, dict[str, str]] = {**CATALOG, **CHECKS_CATALOG}
+TRANSLATIONS: dict[str, dict[str, str]] = {**CATALOG, **CHECKS_CATALOG, **NEW_CHECKS_CATALOG}
 
 
 class _SafeDict(dict):
@@ -134,10 +135,7 @@ def has_translation(key: str) -> bool:
 def language_options() -> list[dict[str, str]]:
     """Daftar bahasa untuk pemilih bahasa di UI."""
     current = get_language()
-    return [
-        {"code": code, "name": name, "short": short, "active": code == current}
-        for code, name, short in LANGUAGES
-    ]
+    return [{"code": code, "name": name, "short": short, "active": code == current} for code, name, short in LANGUAGES]
 
 
 def init_i18n(app: Flask) -> None:

@@ -19,7 +19,7 @@ from flask import (
     url_for,
 )
 
-from .auth import csrf_protect, login_required
+from .auth import audit, csrf_protect, login_required, permission_required
 from .constants import (
     APP_NAME,
     APP_VERSION,
@@ -31,19 +31,19 @@ from .constants import (
     check_status_meta_localized,
     confidence_meta_localized,
     finding_status_meta_localized,
-    grade_meta_localized,
     grade_for_score,
+    grade_meta_localized,
     scan_status_meta_localized,
     severity_meta_localized,
 )
+from .db import get_db, utcnow
 from .i18n import (
     SUPPORTED_LANGUAGES,
     attach_language_cookie,
     normalize_language,
     remember_language,
-    translate as t,
 )
-from .db import get_db, utcnow
+from .i18n import translate as t
 from .pdf import scan_report_pdf
 from .report import scan_report_markdown
 from .scanner.engine import ScanRunner
@@ -83,6 +83,22 @@ def _template_context(**extra: Any) -> dict[str, Any]:
     return ctx
 
 
+def _schedule_info(conn, website_id: int) -> dict[str, Any]:
+    """Ringkasan jadwal scan sebuah website untuk ditampilkan di UI."""
+    from .scheduler import FREQUENCIES, get_schedule
+
+    row = get_schedule(conn, website_id)
+    if not row:
+        return {"enabled": False, "frequency": "daily", "next_run_at": None, "last_run_at": None}
+    return {
+        "enabled": bool(row.get("enabled")),
+        "frequency": row.get("frequency") or "daily",
+        "next_run_at": row.get("next_run_at"),
+        "last_run_at": row.get("last_run_at"),
+        "frequencies": list(FREQUENCIES.keys()),
+    }
+
+
 def _runner() -> ScanRunner:
     return current_app.extensions["scan_runner"]
 
@@ -116,6 +132,15 @@ def dashboard():
             for t in stats["trend"]
         ],
     }
+    from .services import findings_heatmap, score_trend_by_website
+
+    heat = findings_heatmap(conn)
+    chart_data["heatmap"] = {
+        "categories": [cat_meta[c]["label"] for c in heat["categories"]],
+        "scans": heat["scans"],
+        "max": heat["max"],
+    }
+    chart_data["perSite"] = score_trend_by_website(conn)
     return render_template(
         "dashboard.html",
         **{**_template_context(active_page="dashboard"), "stats": stats, "chart_data": chart_data},
@@ -137,13 +162,58 @@ def api_dashboard():
             "category_avg": stats["category_avg"],
             "running": [
                 dict(r)
-                for r in get_db().execute(
+                for r in get_db()
+                .execute(
                     "SELECT s.id, s.website_id, s.status, s.progress, s.current_check, w.name AS website_name"
                     " FROM scans s JOIN websites w ON w.id = s.website_id WHERE s.status IN ('queued','running')"
-                ).fetchall()
+                )
+                .fetchall()
             ],
         }
     )
+
+
+@main_bp.get("/monitor")
+@login_required
+def monitor():
+    """Papan pemantauan langsung untuk semua pemindaian yang berjalan."""
+    conn = get_db()
+    rows = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT s.*, w.name AS website_name, w.url AS website_url FROM scans s"
+            " JOIN websites w ON w.id = s.website_id"
+            " WHERE s.status IN ('queued','running') ORDER BY s.id DESC"
+        ).fetchall()
+    ]
+    recent = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT s.*, w.name AS website_name FROM scans s JOIN websites w ON w.id = s.website_id"
+            " WHERE s.status IN ('done','failed') ORDER BY s.id DESC LIMIT 8"
+        ).fetchall()
+    ]
+    return render_template(
+        "monitor.html",
+        **{**_template_context(active_page="monitor"), "running": rows, "recent": recent},
+    )
+
+
+@main_bp.get("/api/monitor")
+@login_required
+def api_monitor():
+    """Status semua scan berjalan (dipolling oleh papan monitoring)."""
+    conn = get_db()
+    rows = [
+        dict(r)
+        for r in conn.execute(
+            "SELECT s.id, s.website_id, s.status, s.progress, s.current_check, s.checks_done, s.checks_total,"
+            " s.findings_count, s.started_at, w.name AS website_name, w.url AS website_url"
+            " FROM scans s JOIN websites w ON w.id = s.website_id"
+            " WHERE s.status IN ('queued','running') ORDER BY s.id DESC"
+        ).fetchall()
+    ]
+    return jsonify({"running": rows})
 
 
 @main_bp.get("/websites")
@@ -162,7 +232,7 @@ def websites():
 
 
 @main_bp.route("/websites/new", methods=["GET", "POST"])
-@login_required
+@permission_required("edit")
 @csrf_protect
 def website_new():
     error = None
@@ -190,12 +260,32 @@ def website_new():
                     (form["name"][:120], url[:500], host, form["notes"][:2000], "{}", now, now),
                 )
                 conn.commit()
+                audit("website.create", f"{form['name']} {url}")
                 flash(t("flash.website_added", name=form["name"]), "success")
                 return redirect(url_for("main.website_detail_view", website_id=cur.lastrowid))
     return render_template(
         "website_form.html",
         **{**_template_context(active_page="websites"), "error": error, "form": form},
     )
+
+
+@main_bp.post("/websites/<int:website_id>/pin")
+@permission_required("edit")
+@csrf_protect
+def website_toggle_pin(website_id: int):
+    """Pin / unpin website di daftar (bookmark favorit)."""
+    conn = get_db()
+    site = conn.execute("SELECT id, pinned FROM websites WHERE id = ?", (website_id,)).fetchone()
+    if site is None:
+        abort(404)
+    new_value = 0 if site["pinned"] else 1
+    conn.execute("UPDATE websites SET pinned = ?, updated_at = ? WHERE id = ?", (new_value, utcnow(), website_id))
+    conn.commit()
+    audit("website.pin", f"website_id={website_id} pinned={new_value}")
+    target = request.form.get("next")
+    if target and target.startswith("/"):
+        return redirect(target)
+    return redirect(url_for("main.websites"))
 
 
 @main_bp.get("/websites/<int:website_id>")
@@ -222,7 +312,7 @@ def website_detail_view(website_id: int):
 
 
 @main_bp.route("/websites/<int:website_id>/config", methods=["GET", "POST"])
-@login_required
+@permission_required("edit")
 @csrf_protect
 def website_config(website_id: int):
     conn = get_db()
@@ -253,7 +343,15 @@ def website_config(website_id: int):
                 "UPDATE websites SET config = ?, updated_at = ? WHERE id = ?",
                 (json.dumps(config, ensure_ascii=False), utcnow(), website_id),
             )
+            # simpan jadwal pemindaian otomatis bila diisi
+            from .scheduler import FREQUENCIES, upsert_schedule
+
+            schedule_enabled = request.form.get("schedule_enabled") == "on"
+            frequency = request.form.get("schedule_frequency", "daily")
+            if frequency in FREQUENCIES:
+                upsert_schedule(conn, website_id, frequency, schedule_enabled)
             conn.commit()
+            audit("website.config", f"website_id={website_id}")
             flash(t("flash.config_saved"), "success")
             return redirect(url_for("main.website_detail_view", website_id=website_id))
         current = merge_config(payload)
@@ -272,12 +370,13 @@ def website_config(website_id: int):
             "error": error,
             "ports_text": ", ".join(str(p) for p in current["ports"]),
             "extra_paths_text": "\n".join(current["extra_paths"]),
+            "schedule": _schedule_info(conn, website_id),
         },
     )
 
 
 @main_bp.post("/websites/<int:website_id>/scan")
-@login_required
+@permission_required("scan")
 @csrf_protect
 def website_scan(website_id: int):
     conn = get_db()
@@ -297,12 +396,11 @@ def website_scan(website_id: int):
         "INSERT INTO scans (website_id, status, config, created_at) VALUES (?, 'queued', ?, ?)",
         (website_id, json.dumps(config, ensure_ascii=False), now),
     )
-    conn.execute(
-        "UPDATE websites SET status = 'running', updated_at = ? WHERE id = ?", (now, website_id)
-    )
+    conn.execute("UPDATE websites SET status = 'running', updated_at = ? WHERE id = ?", (now, website_id))
     conn.commit()
     scan_id = cur.lastrowid
-    _runner().submit(scan_id, getattr(g, 'lang', None))
+    _runner().submit(scan_id, getattr(g, "lang", None))
+    audit("scan.start", f"scan_id={scan_id} website_id={website_id}")
     flash(t("flash.scan_started", id=scan_id), "success")
     target = request.form.get("next")
     if target and target.startswith("/"):
@@ -311,7 +409,7 @@ def website_scan(website_id: int):
 
 
 @main_bp.post("/websites/<int:website_id>/delete")
-@login_required
+@permission_required("delete")
 @csrf_protect
 def website_delete(website_id: int):
     conn = get_db()
@@ -321,6 +419,7 @@ def website_delete(website_id: int):
         return redirect(url_for("main.websites"))
     conn.execute("DELETE FROM websites WHERE id = ?", (website_id,))
     conn.commit()
+    audit("website.delete", f"website_id={website_id}")
     flash(t("flash.website_deleted"), "info")
     return redirect(url_for("main.websites"))
 
@@ -338,6 +437,27 @@ def scan_view(scan_id: int):
     )
 
 
+@main_bp.get("/scans/<int:scan_id>/compare")
+@login_required
+def scan_compare(scan_id: int):
+    """Bandingkan scan ini dengan scan sebelumnya (temuan baru/membaik/tetap)."""
+    from .services import compare_scans, previous_done_scan
+
+    conn = get_db()
+    data = scan_detail(conn, scan_id)
+    if data is None:
+        abort(404)
+    prev_id = previous_done_scan(conn, scan_id)
+    if prev_id is None:
+        diff = None
+    else:
+        diff = compare_scans(conn, scan_id, prev_id)
+    return render_template(
+        "scan_compare.html",
+        **{**_template_context(active_page="websites"), "scan": data, "diff": diff},
+    )
+
+
 @main_bp.get("/scans/<int:scan_id>/status")
 @login_required
 def scan_status(scan_id: int):
@@ -345,9 +465,7 @@ def scan_status(scan_id: int):
     scan = conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
     if scan is None:
         return jsonify({"error": "not found"}), 404
-    logs = conn.execute(
-        "SELECT ts, level, message FROM scan_logs WHERE scan_id = ? ORDER BY id", (scan_id,)
-    ).fetchall()
+    logs = conn.execute("SELECT ts, level, message FROM scan_logs WHERE scan_id = ? ORDER BY id", (scan_id,)).fetchall()
     checks = conn.execute(
         "SELECT check_id, name, category, status, score, summary, duration_ms FROM check_results WHERE scan_id = ? ORDER BY id",
         (scan_id,),
@@ -426,6 +544,120 @@ def scan_report_pdf_view(scan_id: int):
     )
 
 
+def _finding_filters_from_request() -> tuple[str, str, str, int | None, bool]:
+    severity = request.args.get("severity", "")
+    status = request.args.get("status", "")
+    website_filter = request.args.get("website", type=int)
+    latest_only = request.args.get("latest") == "1"
+    return severity, status, website_filter, latest_only
+
+
+def _query_findings(
+    conn, severity, status, website_filter, latest_only, limit: int | None = 300
+) -> list[dict[str, Any]]:
+    sql = (
+        "SELECT f.*, w.name AS website_name, w.url AS website_url FROM findings f"
+        " JOIN websites w ON w.id = f.website_id WHERE 1=1"
+    )
+    params: list[Any] = []
+    if severity in SEVERITY_ORDER:
+        sql += " AND f.severity = ?"
+        params.append(severity)
+    if status in FINDING_STATUS_META:
+        sql += " AND f.status = ?"
+        params.append(status)
+    if website_filter:
+        sql += " AND f.website_id = ?"
+        params.append(website_filter)
+    if latest_only:
+        latest = latest_scan_ids(conn)
+        if not latest:
+            sql += " AND 1=0"
+        else:
+            sql += f" AND f.scan_id IN ({','.join('?' for _ in latest)})"
+            params.extend(latest)
+    sql += (
+        " ORDER BY CASE f.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1"
+        " WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, f.id DESC"
+    )
+    if limit is not None:
+        sql += " LIMIT ?"
+        params.append(limit)
+    return [localize_finding(dict(r)) for r in conn.execute(sql, params).fetchall()]
+
+
+@main_bp.get("/findings/export")
+@login_required
+def findings_export():
+    """Ekspor daftar temuan (format csv/json) sesuai filter aktif."""
+    conn = get_db()
+    fmt = (request.args.get("format") or "csv").lower()
+    severity, status, website_filter, latest_only = _finding_filters_from_request()
+    rows = _query_findings(conn, severity, status, website_filter, latest_only, limit=None)
+    fields = [
+        "id",
+        "website_name",
+        "website_url",
+        "scan_id",
+        "check_id",
+        "category",
+        "severity",
+        "confidence",
+        "title",
+        "description",
+        "evidence",
+        "recommendation",
+        "location",
+        "status",
+        "created_at",
+    ]
+    if fmt == "json":
+        payload = [{k: (row.get(k) if row.get(k) is not None else "") for k in fields} for row in rows]
+        body = json.dumps(payload, ensure_ascii=False, indent=2)
+        return Response(
+            body,
+            mimetype="application/json",
+            headers={"Content-Disposition": 'attachment; filename="findings.json"'},
+        )
+    # CSV
+    import csv
+    import io
+
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({k: (row.get(k) if row.get(k) is not None else "") for k in fields})
+    return Response(
+        buffer.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="findings.csv"'},
+    )
+
+
+@main_bp.get("/findings/kanban")
+@login_required
+def findings_kanban():
+    """Papan kanban temuan per status (drag & drop)."""
+    conn = get_db()
+    severity, status, website_filter, latest_only = _finding_filters_from_request()
+    rows = _query_findings(conn, severity, status, website_filter, latest_only, limit=500)
+    columns: dict[str, list[dict[str, Any]]] = {key: [] for key in FINDING_STATUS_META}
+    for row in rows:
+        columns.setdefault(row.get("status") or "open", []).append(row)
+    sites = [dict(r) for r in conn.execute("SELECT id, name FROM websites ORDER BY name").fetchall()]
+    return render_template(
+        "findings_kanban.html",
+        **{
+            **_template_context(active_page="findings"),
+            "columns": columns,
+            "status_order": list(FINDING_STATUS_META.keys()),
+            "sites": sites,
+            "filters": {"severity": severity, "status": status, "website": website_filter, "latest": latest_only},
+        },
+    )
+
+
 @main_bp.get("/findings")
 @login_required
 def findings():
@@ -478,7 +710,7 @@ def findings():
 
 
 @main_bp.post("/findings/<int:finding_id>/status")
-@login_required
+@permission_required("edit")
 @csrf_protect
 def finding_status(finding_id: int):
     conn = get_db()
@@ -501,6 +733,7 @@ def set_language():
         flash(t("lang.invalid"), "error")
         return redirect(request.form.get("next") or url_for("main.settings"))
     remember_language(code)
+    audit("settings.language", f"lang={code}")
     flash(t("flash.language_changed", language=t(f"lang.{'english' if code == 'en' else 'indonesian'}")), "success")
     target = request.form.get("next")
     if target and target.startswith("/"):
@@ -528,6 +761,7 @@ def settings():
         value = (request.form.get("theme") or "").strip().lower()
         if value in VALID_THEMES:
             remember_theme(value)
+            audit("settings.theme", f"theme={value}")
             saved = True
             flash(t(f"settings.theme_saved_{value}"), "success")
             return attach_theme_cookie(redirect(url_for("main.settings")), value)

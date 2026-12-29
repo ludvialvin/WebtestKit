@@ -18,10 +18,11 @@
       document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     })();
   </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ app_version }}">
+  {% if use_tailwind_cdn %}
   <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
-  <script>
-    tailwind.config = { darkMode: 'class' };
-  </script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+  {% endif %}
   <style>
     body { background: #f1f5f9; }
     html.dark body { background: radial-gradient(circle at 20% 20%, #0b2b45 0%, #020617 45%, #020617 100%); }

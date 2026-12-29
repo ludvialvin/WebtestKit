@@ -41,7 +41,9 @@ def run_scan(conn: sqlite3.Connection, scan_id: int, lang: str | None = None) ->
         raise ValueError(f"Scan {scan_id} tidak ditemukan")
     site = conn.execute("SELECT * FROM websites WHERE id = ?", (scan["website_id"],)).fetchone()
     if site is None:
-        raise ValueError(f"Website {site['website_id'] if 'website_id' in site.keys() else scan['website_id']} tidak ditemukan")
+        raise ValueError(
+            f"Website {site['website_id'] if 'website_id' in site.keys() else scan['website_id']} tidak ditemukan"
+        )
 
     site_dict = dict(site)
     config = merge_config(scan["config"] or site["config"])
@@ -185,6 +187,24 @@ def run_scan(conn: sqlite3.Connection, scan_id: int, lang: str | None = None) ->
         )
         conn.commit()
         log(f"Pemindaian selesai: skor {score}, grade {grade}, {findings_count} temuan", "info")
+        # Kirim notifikasi (email/webhook) bila ada temuan memenuhi ambang.
+        try:
+            from .. import notifications
+
+            scan_row = conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
+            finding_rows = conn.execute(
+                "SELECT severity, title, location FROM findings WHERE scan_id = ?", (scan_id,)
+            ).fetchall()
+            notifications.dispatch_async(
+                conn_factory=lambda path: sqlite3.connect(path, timeout=30.0),
+                db_path=conn.execute("PRAGMA database_list").fetchone()[2],
+                website_id=site_dict["id"],
+                scan=dict(scan_row) if scan_row else {"id": scan_id, "score": score, "grade": grade},
+                findings=[dict(f) for f in finding_rows],
+                log=log,
+            )
+        except Exception as exc:  # notifikasi tidak boleh menggagalkan scan
+            log(f"notification error: {exc}", "warn")
         return {"scan_id": scan_id, "score": score, "grade": grade, "findings": findings_count}
     except Exception as exc:
         conn.rollback()
@@ -197,7 +217,9 @@ def run_scan(conn: sqlite3.Connection, scan_id: int, lang: str | None = None) ->
             (utcnow(), site_dict["id"]),
         )
         conn.commit()
-        _insert_log(conn, scan_id, "error", f"Pemindaian gagal: {type(exc).__name__}: {exc}\n{traceback.format_exc()[-1500:]}")
+        _insert_log(
+            conn, scan_id, "error", f"Pemindaian gagal: {type(exc).__name__}: {exc}\n{traceback.format_exc()[-1500:]}"
+        )
         raise
 
 
@@ -228,30 +250,67 @@ def compute_score(results: list[dict[str, Any]]) -> tuple[float, str]:
 
 
 class ScanRunner:
-    """Menjalankan scan di thread background dengan antrean per-website.
+    """Menjalankan scan di worker thread dengan antrean prioritas & konkurensi global.
 
-    Setiap scan mendapat koneksi SQLite sendiri karena koneksi Flask request
-    tidak boleh dipakai lintas thread.
+    Arsitektur:
+    - ``submit(scan_id, lang, priority)`` memasukkan job ke antrean di memori.
+    - Sebuah *dispatcher* thread mengambil job berprioritas tertinggi selama
+      jumlah scan aktif < ``max_concurrency`` (dapat dikonfigurasi), lalu
+      memulai worker thread untuk tiap job.
+    - Setiap scan membuka koneksi SQLite sendiri (aman lintas thread).
+
+    evolusi ke arah worker terpisah (RQ/Celery) dapat dilakukan dengan
+    mengganti ``submit``/``_dispatch_loop`` tanpa mengubah ``run_scan``.
     """
 
-    def __init__(self, db_path: str, db_factory: Callable[[str], sqlite3.Connection]):
+    def __init__(
+        self,
+        db_path: str,
+        db_factory: Callable[[str], sqlite3.Connection],
+        max_concurrency: int = 4,
+    ):
+        import heapq
+
         self.db_path = db_path
         self.db_factory = db_factory
-        self._threads: dict[int, threading.Thread] = {}
+        self.max_concurrency = max(1, int(max_concurrency))
+        self._heap: list[tuple[int, int, str | None]] = []
+        self._pending: dict[int, tuple[int, int]] = {}
+        self._active: dict[int, threading.Thread] = {}
         self._lock = threading.Lock()
-        self._queue: list[int] = []
+        self._cv = threading.Condition(self._lock)
+        self._dispatcher: threading.Thread | None = None
+        self._seq = 0
+        self._heapq = heapq
 
-    def submit(self, scan_id: int, lang: str | None = None) -> None:
+    def _ensure_dispatcher(self) -> None:
+        if self._dispatcher is None or not self._dispatcher.is_alive():
+            self._dispatcher = threading.Thread(target=self._dispatch_loop, name="scan-dispatcher", daemon=True)
+            self._dispatcher.start()
+
+    def submit(self, scan_id: int, lang: str | None = None, priority: int = 0) -> None:
+        """Masukkan scan ke antrean; ``priority`` lebih rendah berarti lebih dulu."""
         with self._lock:
-            self._queue.append(scan_id)
-            if scan_id not in self._threads or not self._threads[scan_id].is_alive():
+            self._seq += 1
+            self._heapq.heappush(self._heap, (int(priority), self._seq, (scan_id, lang)))
+            self._pending[scan_id] = (int(priority), self._seq)
+            self._ensure_dispatcher()
+            self._cv.notify()
+
+    def _dispatch_loop(self) -> None:
+        while True:
+            with self._lock:
+                while not self._heap or len(self._active) >= self.max_concurrency:
+                    self._cv.wait(timeout=5)
+                if not self._heap:
+                    continue
+                _, _, item = self._heapq.heappop(self._heap)
+                scan_id, lang = item
+                self._pending.pop(scan_id, None)
                 thread = threading.Thread(
-                    target=self._worker,
-                    args=(scan_id, lang),
-                    name=f"scan-{scan_id}",
-                    daemon=True,
+                    target=self._worker, args=(scan_id, lang), name=f"scan-{scan_id}", daemon=True
                 )
-                self._threads[scan_id] = thread
+                self._active[scan_id] = thread
                 thread.start()
 
     def _worker(self, scan_id: int, lang: str | None = None) -> None:
@@ -264,12 +323,21 @@ class ScanRunner:
         finally:
             conn.close()
             with self._lock:
-                self._threads.pop(scan_id, None)
+                self._active.pop(scan_id, None)
+                self._cv.notify_all()
 
     def is_running(self, scan_id: int) -> bool:
         with self._lock:
-            thread = self._threads.get(scan_id)
+            thread = self._active.get(scan_id)
             return bool(thread and thread.is_alive())
+
+    def queued_count(self) -> int:
+        with self._lock:
+            return len(self._heap)
+
+    def active_count(self) -> int:
+        with self._lock:
+            return len(self._active)
 
     def mark_orphans(self) -> int:
         """Tandai scan yang 'running'/'queued' saat proses mati sebagai failed."""

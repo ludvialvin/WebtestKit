@@ -25,6 +25,22 @@ from .i18n import translate
 
 auth_bp = Blueprint("auth", __name__)
 
+# Peran yang didukung dan hak aksesnya.
+ROLE_PERMISSIONS: dict[str, set[str]] = {
+    "admin": {"view", "scan", "edit", "delete", "manage_users", "settings"},
+    "auditor": {"view", "scan", "edit"},
+    "viewer": {"view"},
+}
+ROLE_LABELS = {"admin": "Admin", "auditor": "Auditor", "viewer": "Viewer"}
+
+
+def user_can(permission: str) -> bool:
+    """Apakah pengguna aktif memiliki hak akses tertentu."""
+    user = g.get("user")
+    if not user:
+        return False
+    return permission in ROLE_PERMISSIONS.get(user.get("role", ""), set())
+
 
 def is_safe_redirect(target: str | None) -> bool:
     if not target:
@@ -44,6 +60,45 @@ def login_required(view: Callable):
         return view(*args, **kwargs)
 
     return wrapped
+
+
+def permission_required(permission: str):
+    """Batasi rute berdasarkan hak akses (view/scan/edit/delete/...)."""
+
+    def decorator(view: Callable):
+        @wraps(view)
+        @login_required
+        def wrapped(*args, **kwargs):
+            if not user_can(permission):
+                if request.path.startswith("/api/") or request.headers.get("X-Requested-With") == "fetch":
+                    return {"error": "forbidden"}, 403
+                flash(translate("flash.forbidden"), "error")
+                return redirect(url_for("main.dashboard"))
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
+def audit(action: str, detail: str = "") -> None:
+    """Catat aktivitas pengguna ke audit_log (tidak pernah melempar error)."""
+    try:
+        user = g.get("user") or {}
+        get_db().execute(
+            "INSERT INTO audit_log (ts, username, user_id, action, detail, ip) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                utcnow(),
+                user.get("username") or "-",
+                user.get("id"),
+                action[:80],
+                str(detail)[:500],
+                (request.headers.get("X-Forwarded-For") or request.remote_addr or "")[:60],
+            ),
+        )
+        get_db().commit()
+    except Exception:
+        pass
 
 
 def get_csrf_token() -> str:
@@ -78,7 +133,7 @@ def load_user() -> None:
     g.user = None
     if user_id is not None:
         row = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-        if row is not None and row["role"] == "admin":
+        if row is not None and row["role"] in ROLE_PERMISSIONS:
             g.user = dict(row)
         else:
             session.clear()
@@ -98,18 +153,15 @@ def login():
         else:
             username = (request.form.get("username") or "").strip()
             password = request.form.get("password") or ""
-            row = get_db().execute(
-                "SELECT * FROM users WHERE username = ? AND role = 'admin'", (username,)
-            ).fetchone()
+            row = get_db().execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
             if row is not None and check_password_hash(row["password_hash"], password):
                 session.clear()
                 session["user_id"] = row["id"]
                 session.permanent = True
-                get_db().execute(
-                    "UPDATE users SET last_login_at = ? WHERE id = ?", (utcnow(), row["id"])
-                )
+                get_db().execute("UPDATE users SET last_login_at = ? WHERE id = ?", (utcnow(), row["id"]))
                 get_db().commit()
                 get_csrf_token()
+                audit("auth.login", f"username={username}")
                 next_url = request.args.get("next") or request.form.get("next")
                 if is_safe_redirect(next_url):
                     return redirect(next_url)
@@ -121,6 +173,7 @@ def login():
 @auth_bp.post("/logout")
 def logout():
     if validate_csrf():
+        audit("auth.logout", "")
         session.clear()
         flash(translate("password.logged_out"), "info")
     return redirect(url_for("auth.login"))
@@ -150,6 +203,7 @@ def change_password():
                     (generate_password_hash(new), g.user["id"]),
                 )
                 get_db().commit()
+                audit("auth.password_change", "self")
                 flash(translate("password.success"), "success")
                 return redirect(url_for("main.dashboard"))
     return render_template("password.html", error=error)

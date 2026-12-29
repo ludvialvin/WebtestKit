@@ -72,12 +72,31 @@ ACCENT_TEXT = {
 MAPPING = {**NEUTRAL, **ACCENT_TEXT}
 
 # Atribut kelas yang berisi tombol/gradien: teks harus tetap putih.
-BUTTON_MARKERS = ("from-sky-500", "from-sky-400", "from-red-600", "bg-sky-500 ", "bg-sky-500/15", "from-cyan-400", "bg-indigo-500", "text-white")
+BUTTON_MARKERS = (
+    "from-sky-500",
+    "from-sky-400",
+    "from-red-600",
+    "bg-sky-500 ",
+    "bg-sky-500/15",
+    "from-cyan-400",
+    "bg-indigo-500",
+    "text-white",
+)
 
 
 def transform_class_list(classes: str) -> str:
     tokens = classes.split()
-    is_colored_surface = any(marker in classes for marker in ("from-sky-500", "from-sky-400", "from-red-600", "from-cyan-400", "bg-gradient-to-r", "bg-gradient-to-br"))
+    is_colored_surface = any(
+        marker in classes
+        for marker in (
+            "from-sky-500",
+            "from-sky-400",
+            "from-red-600",
+            "from-cyan-400",
+            "bg-gradient-to-r",
+            "bg-gradient-to-br",
+        )
+    )
     out: list[str] = []
     seen: set[str] = set()
     for token in tokens:

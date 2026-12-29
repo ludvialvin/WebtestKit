@@ -1,0 +1,26 @@
+# Contoh konfigurasi reverse proxy TLS untuk Aegira (Caddy 2)
+# Ganti example.com dengan domain produksi Anda; Caddy akan
+# menerbitkan sertifikat Let's Encrypt secara otomatis.
+
+example.com {
+    encode zstd gzip
+
+    # Header keamanan (pelengkap pengaturan aplikasi)
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+
+    # Batasi ukuran body upload
+    request_body {
+        max_size 4MB
+    }
+
+    reverse_proxy aegira:8000 {
+        # Teruskan IP klien asli ke audit log
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

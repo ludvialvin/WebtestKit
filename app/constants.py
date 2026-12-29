@@ -7,7 +7,7 @@ from typing import Any
 APP_NAME = "Aegira"
 APP_TAGLINE = "Security Assessment Platform"
 APP_TAGLINE_KEY = "app.tagline"
-APP_VERSION = "2.1.0"
+APP_VERSION = "3.0.0"
 
 SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"]
 
@@ -106,16 +106,37 @@ SCAN_STATUS_META = {
 }
 
 FINDING_STATUS_META = {
-    "open": {"label_key": "finding_status.open", "badge": "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40"},
-    "confirmed": {"label_key": "finding_status.confirmed", "badge": "bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/40"},
-    "false_positive": {"label_key": "finding_status.false_positive", "badge": "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/40"},
-    "fixed": {"label_key": "finding_status.fixed", "badge": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"},
+    "open": {
+        "label_key": "finding_status.open",
+        "badge": "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/40",
+    },
+    "confirmed": {
+        "label_key": "finding_status.confirmed",
+        "badge": "bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/40",
+    },
+    "false_positive": {
+        "label_key": "finding_status.false_positive",
+        "badge": "bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/40",
+    },
+    "fixed": {
+        "label_key": "finding_status.fixed",
+        "badge": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
+    },
 }
 
 CONFIDENCE_META = {
-    "high": {"label_key": "confidence.high", "badge": "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"},
-    "medium": {"label_key": "confidence.medium", "badge": "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"},
-    "low": {"label_key": "confidence.low", "badge": "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30"},
+    "high": {
+        "label_key": "confidence.high",
+        "badge": "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    },
+    "medium": {
+        "label_key": "confidence.medium",
+        "badge": "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+    },
+    "low": {
+        "label_key": "confidence.low",
+        "badge": "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/30",
+    },
 }
 
 # Urutan kategori dipakai untuk radar chart & pengelompokan check.
@@ -155,10 +176,16 @@ CATEGORY_META = {
 }
 
 GRADE_META = {
-    "A": {"label_key": "grade.A", "badge": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"},
+    "A": {
+        "label_key": "grade.A",
+        "badge": "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40",
+    },
     "B": {"label_key": "grade.B", "badge": "bg-teal-500/15 text-teal-300 border-teal-500/40"},
     "C": {"label_key": "grade.C", "badge": "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40"},
-    "D": {"label_key": "grade.D", "badge": "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40"},
+    "D": {
+        "label_key": "grade.D",
+        "badge": "bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40",
+    },
     "E": {"label_key": "grade.E", "badge": "bg-red-500/15 text-red-800 dark:text-red-300 border-red-500/40"},
     "F": {"label_key": "grade.F", "badge": "bg-red-500/20 text-red-700 dark:text-red-300 border-red-500/50"},
 }

@@ -113,8 +113,7 @@ def parse_set_cookies(headers: Any) -> list[dict[str, Any]]:
         if not parts or "=" not in parts[0]:
             continue
         name, _, value = parts[0].partition("=")
-        attrs = {p.split("=", 1)[0].strip().lower(): (p.split("=", 1)[1] if "=" in p else "")
-                 for p in parts[1:]}
+        attrs = {p.split("=", 1)[0].strip().lower(): (p.split("=", 1)[1] if "=" in p else "") for p in parts[1:]}
         cookies.append(
             {
                 "name": name.strip(),

@@ -71,8 +71,16 @@ CHECK_STATUS_LABELS = {
 }
 
 FONT_CANDIDATES = [
-    ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"),
-    ("/usr/share/fonts/dejavu/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSansMono.ttf"),
+    (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    ),
+    (
+        "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
+    ),
     ("/Library/Fonts/Arial Unicode.ttf", "/Library/Fonts/Arial Unicode.ttf", "/Library/Fonts/Courier New.ttf"),
 ]
 
@@ -88,7 +96,9 @@ def _register_fonts() -> dict[str, str]:
     candidates = list(FONT_CANDIDATES)
     # Font yang di-vendor bersama aplikasi (opsional)
     vendor = Path(__file__).resolve().parent / "static" / "fonts"
-    candidates.insert(0, (str(vendor / "DejaVuSans.ttf"), str(vendor / "DejaVuSans-Bold.ttf"), str(vendor / "DejaVuSansMono.ttf")))
+    candidates.insert(
+        0, (str(vendor / "DejaVuSans.ttf"), str(vendor / "DejaVuSans-Bold.ttf"), str(vendor / "DejaVuSansMono.ttf"))
+    )
 
     for regular, bold, mono in candidates:
         try:
@@ -98,7 +108,9 @@ def _register_fonts() -> dict[str, str]:
             pdfmetrics.registerFont(TTFont("Aegira-Bold", bold))
             mono_path = mono if Path(mono).exists() else regular
             pdfmetrics.registerFont(TTFont("Aegira-Mono", mono_path))
-            pdfmetrics.registerFontFamily("Aegira", normal="Aegira", bold="Aegira-Bold", italic="Aegira", boldItalic="Aegira-Bold")
+            pdfmetrics.registerFontFamily(
+                "Aegira", normal="Aegira", bold="Aegira-Bold", italic="Aegira", boldItalic="Aegira-Bold"
+            )
             _REGISTERED = {"body": "Aegira", "bold": "Aegira-Bold", "mono": "Aegira-Mono"}
             return _REGISTERED
         except Exception:
@@ -110,12 +122,7 @@ def _register_fonts() -> dict[str, str]:
 
 def _escape(text: Any) -> str:
     """Escape karakter khusus untuk Paragraph ReportLab."""
-    return (
-        str(text if text is not None else "")
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+    return str(text if text is not None else "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _clip(text: Any, limit: int) -> str:
@@ -130,40 +137,106 @@ def build_styles() -> dict[str, ParagraphStyle]:
     base = getSampleStyleSheet()
     styles: dict[str, ParagraphStyle] = {}
     styles["title"] = ParagraphStyle(
-        "PKTitle", parent=base["Title"], fontName=fonts["bold"], fontSize=19, leading=23, textColor=colors.white, alignment=TA_LEFT, spaceAfter=2,
+        "PKTitle",
+        parent=base["Title"],
+        fontName=fonts["bold"],
+        fontSize=19,
+        leading=23,
+        textColor=colors.white,
+        alignment=TA_LEFT,
+        spaceAfter=2,
     )
     styles["subtitle"] = ParagraphStyle(
-        "PKSubtitle", parent=base["Normal"], fontName=fonts["body"], fontSize=9.5, leading=13, textColor=colors.HexColor("#cbd5e1"),
+        "PKSubtitle",
+        parent=base["Normal"],
+        fontName=fonts["body"],
+        fontSize=9.5,
+        leading=13,
+        textColor=colors.HexColor("#cbd5e1"),
     )
     styles["h1"] = ParagraphStyle(
-        "PKH1", parent=base["Heading1"], fontName=fonts["bold"], fontSize=13, leading=17, textColor=INK, spaceBefore=12, spaceAfter=6,
+        "PKH1",
+        parent=base["Heading1"],
+        fontName=fonts["bold"],
+        fontSize=13,
+        leading=17,
+        textColor=INK,
+        spaceBefore=12,
+        spaceAfter=6,
     )
     styles["h2"] = ParagraphStyle(
-        "PKH2", parent=base["Heading2"], fontName=fonts["bold"], fontSize=10.5, leading=14, textColor=INK, spaceBefore=8, spaceAfter=4,
+        "PKH2",
+        parent=base["Heading2"],
+        fontName=fonts["bold"],
+        fontSize=10.5,
+        leading=14,
+        textColor=INK,
+        spaceBefore=8,
+        spaceAfter=4,
     )
     styles["body"] = ParagraphStyle(
-        "PKBody", parent=base["BodyText"], fontName=fonts["body"], fontSize=9, leading=13, textColor=colors.HexColor("#1e293b"), alignment=TA_JUSTIFY,
+        "PKBody",
+        parent=base["BodyText"],
+        fontName=fonts["body"],
+        fontSize=9,
+        leading=13,
+        textColor=colors.HexColor("#1e293b"),
+        alignment=TA_JUSTIFY,
     )
     styles["small"] = ParagraphStyle(
-        "PKSmall", parent=basis_small(fonts), fontSize=8, leading=11, textColor=MUTED,
+        "PKSmall",
+        parent=basis_small(fonts),
+        fontSize=8,
+        leading=11,
+        textColor=MUTED,
     )
     styles["label"] = ParagraphStyle(
-        "PKLabel", parent=base["Normal"], fontName=fonts["bold"], fontSize=8, leading=11, textColor=MUTED,
+        "PKLabel",
+        parent=base["Normal"],
+        fontName=fonts["bold"],
+        fontSize=8,
+        leading=11,
+        textColor=MUTED,
     )
     styles["value"] = ParagraphStyle(
-        "PKValue", parent=base["Normal"], fontName=fonts["body"], fontSize=9, leading=12, textColor=colors.HexColor("#1e293b"),
+        "PKValue",
+        parent=base["Normal"],
+        fontName=fonts["body"],
+        fontSize=9,
+        leading=12,
+        textColor=colors.HexColor("#1e293b"),
     )
     styles["mono"] = ParagraphStyle(
-        "PKMono", parent=base["Code"], fontName=fonts["mono"], fontSize=7.2, leading=9.6, textColor=colors.HexColor("#334155"),
+        "PKMono",
+        parent=base["Code"],
+        fontName=fonts["mono"],
+        fontSize=7.2,
+        leading=9.6,
+        textColor=colors.HexColor("#334155"),
     )
     styles["cell"] = ParagraphStyle(
-        "PKCell", parent=base["Normal"], fontName=fonts["body"], fontSize=8, leading=10.5, textColor=colors.HexColor("#1e293b"),
+        "PKCell",
+        parent=base["Normal"],
+        fontName=fonts["body"],
+        fontSize=8,
+        leading=10.5,
+        textColor=colors.HexColor("#1e293b"),
     )
     styles["cellbold"] = ParagraphStyle(
-        "PKCellBold", parent=base["Normal"], fontName=fonts["bold"], fontSize=8, leading=10.5, textColor=colors.HexColor("#1e293b"),
+        "PKCellBold",
+        parent=base["Normal"],
+        fontName=fonts["bold"],
+        fontSize=8,
+        leading=10.5,
+        textColor=colors.HexColor("#1e293b"),
     )
     styles["cellhead"] = ParagraphStyle(
-        "PKCellHead", parent=base["Normal"], fontName=fonts["bold"], fontSize=8, leading=10.5, textColor=colors.white,
+        "PKCellHead",
+        parent=base["Normal"],
+        fontName=fonts["bold"],
+        fontSize=8,
+        leading=10.5,
+        textColor=colors.white,
     )
     return styles
 
@@ -238,7 +311,16 @@ def _severity_summary(scan: dict[str, Any], styles: dict[str, ParagraphStyle]) -
 
 
 def _checks_table(checks: list[dict[str, Any]], styles: dict[str, ParagraphStyle]) -> Table:
-    head = [Paragraph(col, styles["cellhead"]) for col in (_t("report.check"), _t("report.category"), _t("common.status"), _t("common.score"), _t("report.summary_col"))]
+    head = [
+        Paragraph(col, styles["cellhead"])
+        for col in (
+            _t("report.check"),
+            _t("report.category"),
+            _t("common.status"),
+            _t("common.score"),
+            _t("report.summary_col"),
+        )
+    ]
     rows = [head]
     for c in checks:
         status = c.get("status", "info")
@@ -252,7 +334,9 @@ def _checks_table(checks: list[dict[str, Any]], styles: dict[str, ParagraphStyle
                     f'<font color="{CHECK_STATUS_COLORS.get(status, MUTED).hexval().replace("0x", "#")}"><b>{_escape(CHECK_STATUS_LABELS.get(status, status))}</b></font>',
                     styles["cell"],
                 ),
-                Paragraph("—" if score is None else f"{score:.0f}" if isinstance(score, float) else str(score), styles["cell"]),
+                Paragraph(
+                    "—" if score is None else f"{score:.0f}" if isinstance(score, float) else str(score), styles["cell"]
+                ),
                 Paragraph(_escape(c.get("summary") or "-"), styles["cell"]),
             ]
         )
@@ -280,14 +364,26 @@ def _finding_block(idx: int, finding: dict[str, Any], styles: dict[str, Paragrap
     category = _label(CATEGORY_META.get(finding.get("category"), {}), finding.get("category") or "-")
 
     badge = Table(
-        [[Paragraph(
-            f'<font color="#ffffff"><b>{idx}. {_escape(finding.get("title") or "-")}</b></font>',
-            ParagraphStyle("PKFB", parent=styles["h2"], textColor=colors.white, fontSize=10, leading=13, spaceBefore=0, spaceAfter=0),
-        ),
-        Paragraph(
-            f'<font color="#ffffff">{_escape(_label(meta)).upper()}</font>',
-            ParagraphStyle("PKFS", parent=styles["small"], textColor=colors.white, fontSize=7.5, alignment=2),
-        )]],
+        [
+            [
+                Paragraph(
+                    f'<font color="#ffffff"><b>{idx}. {_escape(finding.get("title") or "-")}</b></font>',
+                    ParagraphStyle(
+                        "PKFB",
+                        parent=styles["h2"],
+                        textColor=colors.white,
+                        fontSize=10,
+                        leading=13,
+                        spaceBefore=0,
+                        spaceAfter=0,
+                    ),
+                ),
+                Paragraph(
+                    f'<font color="#ffffff">{_escape(_label(meta)).upper()}</font>',
+                    ParagraphStyle("PKFS", parent=styles["small"], textColor=colors.white, fontSize=7.5, alignment=2),
+                ),
+            ]
+        ],
         colWidths=[141 * mm, 32 * mm],
     )
     badge.setStyle(
@@ -326,7 +422,14 @@ def _finding_block(idx: int, finding: dict[str, Any], styles: dict[str, Paragrap
     if finding.get("evidence"):
         flow.append(Paragraph(_t("report.evidence"), styles["h2"]))
         evidence = Table(
-            [[Paragraph(_escape(_clip(finding["evidence"], 2500)).replace("\n", "<br/>").replace(" ", "&nbsp;"), styles["mono"])]],
+            [
+                [
+                    Paragraph(
+                        _escape(_clip(finding["evidence"], 2500)).replace("\n", "<br/>").replace(" ", "&nbsp;"),
+                        styles["mono"],
+                    )
+                ]
+            ],
             colWidths=[173 * mm],
         )
         evidence.setStyle(
@@ -384,7 +487,9 @@ def scan_report_pdf(scan: dict[str, Any], generated_at: str | None = None) -> by
             PageTemplate(
                 id="all",
                 frames=[frame],
-                onPage=lambda canvas, d: _header_footer(canvas, d, str(site.get("name") or "-"), scan.get("id"), generated),
+                onPage=lambda canvas, d: _header_footer(
+                    canvas, d, str(site.get("name") or "-"), scan.get("id"), generated
+                ),
             )
         ]
     )
@@ -393,11 +498,15 @@ def scan_report_pdf(scan: dict[str, Any], generated_at: str | None = None) -> by
 
     # Kop judul
     title_block = Table(
-        [[Paragraph(_t("report.security_title"), styles["title"])],
-         [Paragraph(
-             f"{_escape(site.get('name') or '-')} · {_escape(site.get('url') or '-')}",
-             styles["subtitle"],
-         )]],
+        [
+            [Paragraph(_t("report.security_title"), styles["title"])],
+            [
+                Paragraph(
+                    f"{_escape(site.get('name') or '-')} · {_escape(site.get('url') or '-')}",
+                    styles["subtitle"],
+                )
+            ],
+        ],
         colWidths=[173 * mm],
     )
     title_block.setStyle(
@@ -419,7 +528,9 @@ def scan_report_pdf(scan: dict[str, Any], generated_at: str | None = None) -> by
     grade = scan.get("grade") or "-"
     grade_label = GRADE_META.get(grade, {}).get("label", "-")
     score_value = scan.get("score")
-    score_text = "—" if score_value is None else (f"{score_value:.1f}" if isinstance(score_value, float) else str(score_value))
+    score_text = (
+        "—" if score_value is None else (f"{score_value:.1f}" if isinstance(score_value, float) else str(score_value))
+    )
 
     score_card = Table(
         [
@@ -431,9 +542,15 @@ def scan_report_pdf(scan: dict[str, Any], generated_at: str | None = None) -> by
             ],
             [
                 Paragraph(f'<font size="20" color="#0f172a"><b>{score_text}</b></font>', styles["cell"]),
-                Paragraph(f'<font size="20" color="#0f172a"><b>{_escape(grade)}</b></font> <font size="8" color="#64748b">{_escape(grade_label)}</font>', styles["cell"]),
+                Paragraph(
+                    f'<font size="20" color="#0f172a"><b>{_escape(grade)}</b></font> <font size="8" color="#64748b">{_escape(grade_label)}</font>',
+                    styles["cell"],
+                ),
                 Paragraph(f'<font size="20" color="#0f172a"><b>{len(findings)}</b></font>', styles["cell"]),
-                Paragraph(f'<font size="20" color="#0f172a"><b>{scan.get("checks_done", len(checks))}</b></font> <font size="8" color="#64748b">/ {scan.get("checks_total", len(checks))}</font>', styles["cell"]),
+                Paragraph(
+                    f'<font size="20" color="#0f172a"><b>{scan.get("checks_done", len(checks))}</b></font> <font size="8" color="#64748b">/ {scan.get("checks_total", len(checks))}</font>',
+                    styles["cell"],
+                ),
             ],
         ],
         colWidths=[45 * mm, 46 * mm, 35 * mm, 47 * mm],
@@ -499,7 +616,19 @@ def scan_report_pdf(scan: dict[str, Any], generated_at: str | None = None) -> by
         story.append(_checks_table(checks, styles))
         story.append(Spacer(1, 6))
 
-        mentioned = {"name", "category", "status", "score", "summary", "duration_ms", "id", "scan_id", "check_id", "created_at", "details_parsed"}
+        mentioned = {
+            "name",
+            "category",
+            "status",
+            "score",
+            "summary",
+            "duration_ms",
+            "id",
+            "scan_id",
+            "check_id",
+            "created_at",
+            "details_parsed",
+        }
         for c in checks:
             details = c.get("details_parsed") or {}
             interesting = {k: v for k, v in details.items() if k not in mentioned}
@@ -511,7 +640,14 @@ def scan_report_pdf(scan: dict[str, Any], generated_at: str | None = None) -> by
                     [
                         Paragraph(_t("report.technical_detail", name=_escape(c.get("name") or "-")), styles["h2"]),
                         Table(
-                            [[Paragraph(_escape(_clip(payload, 1800)).replace("\n", "<br/>").replace(" ", "&nbsp;"), styles["mono"])]],
+                            [
+                                [
+                                    Paragraph(
+                                        _escape(_clip(payload, 1800)).replace("\n", "<br/>").replace(" ", "&nbsp;"),
+                                        styles["mono"],
+                                    )
+                                ]
+                            ],
                             colWidths=[173 * mm],
                             style=TableStyle(
                                 [

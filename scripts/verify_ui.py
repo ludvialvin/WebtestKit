@@ -22,7 +22,9 @@ def main() -> int:
         browser = p.chromium.launch()
         context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
         page = context.new_page()
-        page.on("console", lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None)
+        page.on(
+            "console", lambda msg: errors.append(f"console.{msg.type}: {msg.text}") if msg.type == "error" else None
+        )
         page.on("pageerror", lambda exc: errors.append(f"pageerror: {exc}"))
 
         page.goto(f"{BASE}/login", wait_until="networkidle")

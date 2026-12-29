@@ -12,11 +12,11 @@ import json
 import re
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from flask import Flask, Response, make_response, request
 
-from app import bootstrap_db, create_app
 from app.db import connect
 from app.scanner import get_checks
 from app.scanner.engine import compute_score, run_scan
@@ -99,18 +99,6 @@ def target_server():
 # ---------------------------------------------------------------------------
 # Aplikasi utama
 # ---------------------------------------------------------------------------
-@pytest.fixture()
-def app(tmp_path):
-    db_path = tmp_path / "test.sqlite3"
-    app = create_app({"DATABASE": str(db_path), "SECRET_KEY": "test", "TESTING": True})
-    info = bootstrap_db(app)
-    assert info["created"] and info["username"] == "admin"
-    yield app
-
-
-@pytest.fixture()
-def client(app):
-    return app.test_client()
 
 
 def extract_csrf(html: str) -> str:
@@ -238,7 +226,14 @@ def test_checks_registry_has_expected_categories():
     assert {"recon", "headers", "exposure", "web", "infra", "network"} <= categories
     ids = [c.id for c in checks]
     assert len(ids) == len(set(ids))
-    for required in ("security_headers", "sensitive_files", "xss_reflected", "sqli_error_based", "tls_certificate", "open_ports"):
+    for required in (
+        "security_headers",
+        "sensitive_files",
+        "xss_reflected",
+        "sqli_error_based",
+        "tls_certificate",
+        "open_ports",
+    ):
         assert required in ids
 
 
@@ -319,7 +314,13 @@ def test_scan_end_to_end_background(app, client, target_server):
     findings = conn.execute("SELECT * FROM findings WHERE scan_id = ?", (scan["id"],)).fetchall()
     conn.close()
     check_ids = {c["check_id"] for c in checks}
-    assert {"http_reachability", "security_headers", "sensitive_files", "xss_reflected", "sqli_error_based"} <= check_ids
+    assert {
+        "http_reachability",
+        "security_headers",
+        "sensitive_files",
+        "xss_reflected",
+        "sqli_error_based",
+    } <= check_ids
 
     titles = {f["title"] for f in findings}
     assert any("header is missing" in ti for ti in titles), "missing security header should be detected"
@@ -444,9 +445,9 @@ def test_scanning_indicator_on_websites_list(app, client):
     conn.close()
 
     html = client.get("/websites").get_data(as_text=True)
-    assert "animate-spin" in html            # ikon loading
-    assert "Scanning" in html                # badge status
-    assert "data-scan-progress=\"1\"" in html
+    assert "animate-spin" in html  # ikon loading
+    assert "Scanning" in html  # badge status
+    assert 'data-scan-progress="1"' in html
     assert "42%" in html
 
     # tombol scan untuk website tersebut nonaktif
@@ -465,9 +466,7 @@ def test_delete_running_website_blocked(app, client):
         follow_redirects=True,
     )
     conn = connect(app.config["DATABASE"])
-    conn.execute(
-        "INSERT INTO scans (website_id, status, created_at) VALUES (1, 'running', '2024-01-01T00:00:00Z')"
-    )
+    conn.execute("INSERT INTO scans (website_id, status, created_at) VALUES (1, 'running', '2024-01-01T00:00:00Z')")
     conn.commit()
     conn.close()
     resp = client.post("/websites/1/delete", data={"csrf_token": token}, follow_redirects=True)
@@ -555,9 +554,9 @@ def test_theme_defaults_to_system(client):
     """Tanpa cookie, tema default mengikuti sistem dan atribut tema tersedia."""
     login(client)
     html = client.get("/").get_data(as_text=True)
-    assert "aegira-theme" in html          # skrip penerapan tema awal
+    assert "aegira-theme" in html  # skrip penerapan tema awal
     assert "prefers-color-scheme" in html  # mengikuti sistem
-    assert "data-theme-option=\"system\"" in html
+    assert 'data-theme-option="system"' in html
 
 
 def test_theme_switch_persists_cookie(client):
@@ -569,7 +568,7 @@ def test_theme_switch_persists_cookie(client):
 
     # tema terang juga tercermin pada atribut halaman
     html = client.get("/settings").get_data(as_text=True)
-    assert "value=\"light\"" in html and "checked" in html
+    assert 'value="light"' in html and "checked" in html
 
     token = extract_csrf(html)
     resp = client.post("/settings", data={"theme": "system", "csrf_token": token}, follow_redirects=False)
@@ -730,8 +729,17 @@ def test_scan_output_follows_language(app, target_server):
     cur = conn.execute(
         "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
         " VALUES ('Lang Target', ?, '127.0.0.1', ?, 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')",
-        (target_server, json.dumps({"timeout": 2, "max_requests": 40, "ports": [1],
-                                    "checks": {"security_headers": True, "sensitive_files": True}})),
+        (
+            target_server,
+            json.dumps(
+                {
+                    "timeout": 2,
+                    "max_requests": 40,
+                    "ports": [1],
+                    "checks": {"security_headers": True, "sensitive_files": True},
+                }
+            ),
+        ),
     )
     website_id = cur.lastrowid
     results = {}
@@ -770,3 +778,744 @@ def test_theme_and_language_cookies_coexist(client):
     assert "aegira_theme" in " ".join(client.get("/").headers.getlist("Set-Cookie")) or True
     html = client.get("/settings").get_data(as_text=True)
     assert "Tema Tampilan" in html
+
+
+# ---------------------------------------------------------------------------
+# Multi-user & audit log
+# ---------------------------------------------------------------------------
+def test_users_page_and_create_viewer(app, client):
+    login(client)
+    html = client.get("/users").get_data(as_text=True)
+    assert "Users" in html and "admin" in html
+
+    token = extract_csrf(client.get("/users/new").get_data(as_text=True))
+    resp = client.post(
+        "/users/new",
+        data={"username": "viewer1", "password": "password123", "role": "viewer", "csrf_token": token},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert "viewer1" in resp.get_data(as_text=True)
+
+    conn = connect(app.config["DATABASE"])
+    row = conn.execute("SELECT role, must_change_password FROM users WHERE username='viewer1'").fetchone()
+    conn.close()
+    assert row["role"] == "viewer"
+    assert row["must_change_password"] == 1
+
+
+def test_viewer_cannot_scan_or_edit(app, client):
+    login(client)
+    token = extract_csrf(client.get("/users/new").get_data(as_text=True))
+    client.post(
+        "/users/new", data={"username": "viewer2", "password": "password123", "role": "viewer", "csrf_token": token}
+    )
+    # buat website sebagai admin
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "W", "url": "https://viewer.example", "csrf_token": token})
+
+    # login sebagai viewer
+    token = extract_csrf(client.get("/").get_data(as_text=True))
+    client.post("/logout", data={"csrf_token": token})
+    page = client.get("/login").get_data(as_text=True)
+    token = extract_csrf(page)
+    client.post("/login", data={"username": "viewer2", "password": "password123", "csrf_token": token})
+    # viewer dialihkan dari /websites/new (tidak punya hak edit); ambil token dari dasbor
+    token = extract_csrf(client.get("/").get_data(as_text=True))
+
+    # viewer tidak boleh memindai
+    resp = client.post("/websites/1/scan", data={"csrf_token": token}, follow_redirects=True)
+    assert "do not have permission" in resp.get_data(as_text=True).lower()
+    # viewer tidak boleh membuka /users
+    resp = client.get("/users", follow_redirects=True)
+    assert "do not have permission" in resp.get_data(as_text=True).lower()
+    # viewer boleh melihat halaman utama
+    assert client.get("/").status_code == 200
+
+
+def test_auditor_can_scan_but_not_delete_or_manage_users(app, client):
+    login(client)
+    token = extract_csrf(client.get("/users/new").get_data(as_text=True))
+    client.post(
+        "/users/new", data={"username": "aud1", "password": "password123", "role": "auditor", "csrf_token": token}
+    )
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "A", "url": "https://auditor.example", "csrf_token": token})
+    token = extract_csrf(client.get("/").get_data(as_text=True))
+    client.post("/logout", data={"csrf_token": token})
+    token = extract_csrf(client.get("/login").get_data(as_text=True))
+    client.post("/login", data={"username": "aud1", "password": "password123", "csrf_token": token})
+    token = extract_csrf(client.get("/").get_data(as_text=True))
+    # boleh memindai (diterima, tidak 403)
+    resp = client.post("/websites/1/scan", data={"csrf_token": token}, follow_redirects=True)
+    assert resp.status_code == 200
+    assert "do not have permission" not in resp.get_data(as_text=True).lower()
+    # tidak boleh menghapus
+    resp = client.post("/websites/1/delete", data={"csrf_token": token}, follow_redirects=True)
+    assert "do not have permission" in resp.get_data(as_text=True).lower()
+    # tidak boleh mengelola pengguna
+    assert "do not have permission" in client.get("/users", follow_redirects=True).get_data(as_text=True).lower()
+
+
+def test_audit_log_records_actions(app, client):
+    login(client)
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "Audit", "url": "https://audit.example", "csrf_token": token})
+    html = client.get("/users/audit").get_data(as_text=True)
+    assert "Audit Log" in html
+    assert "website.create" in html
+    conn = connect(app.config["DATABASE"])
+    actions = [r["action"] for r in conn.execute("SELECT action FROM audit_log").fetchall()]
+    conn.close()
+    assert "website.create" in actions and "auth.login" in actions
+
+
+# ---------------------------------------------------------------------------
+# Scheduler pemindaian otomatis
+# ---------------------------------------------------------------------------
+def test_scheduler_compute_next_run():
+    from datetime import datetime, timezone
+
+    from app.scheduler import compute_next_run
+
+    base = datetime(2025, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
+    assert compute_next_run("hourly", base) == "2025-01-01T13:00:00Z"
+    assert compute_next_run("daily", base) == "2025-01-02T12:00:00Z"
+    assert compute_next_run("weekly", base) == "2025-01-08T12:00:00Z"
+    # frekuensi tidak dikenal jatuh ke harian
+    assert compute_next_run("bingung", base) == "2025-01-02T12:00:00Z"
+
+
+def test_schedule_upsert_and_config_form(app, client):
+    login(client)
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "S", "url": "https://sched.example", "csrf_token": token})
+    page = client.get("/websites/1/config").get_data(as_text=True)
+    assert "Automatic Scan Schedule" in page
+    assert 'name="schedule_enabled"' in page
+    token = extract_csrf(page)
+    resp = client.post(
+        "/websites/1/config",
+        data={
+            "csrf_token": token,
+            "timeout": "5",
+            "max_requests": "10",
+            "ports": "80",
+            "checks": ["http_reachability"],
+            "schedule_enabled": "on",
+            "schedule_frequency": "weekly",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    conn = connect(app.config["DATABASE"])
+    row = conn.execute("SELECT * FROM schedules WHERE website_id = 1").fetchone()
+    site = conn.execute("SELECT schedule_enabled, schedule_frequency FROM websites WHERE id=1").fetchone()
+    conn.close()
+    assert row is not None and row["frequency"] == "weekly" and row["enabled"] == 1
+    assert row["next_run_at"] is not None
+    assert site["schedule_enabled"] == 1 and site["schedule_frequency"] == "weekly"
+
+
+def test_scheduler_tick_starts_due_scan(app):
+    from datetime import datetime, timezone
+
+    from app.scheduler import Scheduler, upsert_schedule
+
+    conn = connect(app.config["DATABASE"])
+    cur = conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Due', 'https://due.example', 'due.example', '{\"checks\":{\"http_reachability\":true}}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    wid = cur.lastrowid
+    upsert_schedule(conn, wid, "hourly", True)
+    conn.execute("UPDATE schedules SET next_run_at = '2020-01-01T00:00:00Z' WHERE website_id = ?", (wid,))
+    conn.commit()
+    conn.close()
+
+    class FakeRunner:
+        def __init__(self):
+            self.submitted = []
+
+        def submit(self, scan_id, lang=None):
+            self.submitted.append((scan_id, lang))
+
+    runner = FakeRunner()
+    sched = Scheduler(app.config["DATABASE"], runner, interval_seconds=10)
+    started = sched.tick(now=datetime(2025, 1, 1, tzinfo=timezone.utc))
+    assert len(started) == 1
+    assert runner.submitted and runner.submitted[0][0] == started[0]
+
+    conn = connect(app.config["DATABASE"])
+    scan = conn.execute("SELECT * FROM scans WHERE id = ?", (started[0],)).fetchone()
+    sched_row = conn.execute("SELECT * FROM schedules WHERE website_id = ?", (wid,)).fetchone()
+    conn.close()
+    assert scan["trigger"] == "schedule"
+    # jadwal sudah maju ke berikutnya
+    assert sched_row["next_run_at"] > "2020-01-01T00:00:00Z"
+    assert sched_row["last_run_at"] is not None
+
+
+def test_scheduler_skips_when_scan_running(app):
+    from datetime import datetime, timezone
+
+    from app.scheduler import Scheduler, upsert_schedule
+
+    conn = connect(app.config["DATABASE"])
+    cur = conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Busy', 'https://busy.example', 'busy.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    wid = cur.lastrowid
+    upsert_schedule(conn, wid, "daily", True)
+    conn.execute("UPDATE schedules SET next_run_at = '2020-01-01T00:00:00Z' WHERE website_id = ?", (wid,))
+    conn.execute(
+        "INSERT INTO scans (website_id, status, created_at) VALUES (?, 'running', '2024-01-01T00:00:00Z')", (wid,)
+    )
+    conn.commit()
+    conn.close()
+
+    class FakeRunner:
+        def __init__(self):
+            self.submitted = []
+
+        def submit(self, *a, **k):
+            self.submitted.append(a)
+
+    runner = FakeRunner()
+    started = Scheduler(app.config["DATABASE"], runner, interval_seconds=10).tick(
+        now=datetime(2025, 1, 1, tzinfo=timezone.utc)
+    )
+    assert started == []
+    assert runner.submitted == []
+
+
+# ---------------------------------------------------------------------------
+# Notifikasi
+# ---------------------------------------------------------------------------
+def test_notification_formatters_and_threshold():
+    from app import notifications as nf
+
+    site = {"name": "T", "url": "https://t.example"}
+    scan = {"id": 5, "score": 55, "grade": "E"}
+    findings = [
+        {"severity": "critical", "title": "Crit", "location": "https://t.example/.env"},
+        {"severity": "low", "title": "Low", "location": "x"},
+    ]
+    assert nf.count_notifiable(findings, "critical") == 1
+    assert nf.count_notifiable(findings, "low") == 2
+    plain = nf.format_plain(site, scan, findings, "critical")
+    assert "Crit" in plain and "Low" not in plain
+    slack = nf.format_slack(site, scan, findings, "critical")
+    assert slack["blocks"] and "Crit" in str(slack)
+    discord = nf.format_discord(site, scan, findings, "critical")
+    assert discord["embeds"][0]["title"].startswith("Aegira scan #5")
+
+
+def test_notification_dispatch_uses_webhook(app, monkeypatch):
+    """dispatch memanggil webhook yang tepat hanya bila ambang terpenuhi."""
+    from app import notifications as nf
+
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('N', 'https://n.example', 'n.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO notifications (website_id, type, target, enabled, min_severity, created_at)"
+        " VALUES (1, 'slack', 'https://hooks.example/slack', 1, 'critical', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO notifications (website_id, type, target, enabled, min_severity, created_at)"
+        " VALUES (1, 'discord', 'https://hooks.example/discord', 1, 'critical', '2024-01-01T00:00:00Z')"
+    )
+    conn.commit()
+    calls = []
+    monkeypatch.setattr(nf, "send_slack", lambda url, payload, timeout=8.0: calls.append(("slack", url)) or True)
+    monkeypatch.setattr(nf, "send_discord", lambda url, payload, timeout=8.0: calls.append(("discord", url)) or True)
+
+    # tanpa temuan memenuhi ambang -> tidak ada yang dikirim
+    sent = nf.dispatch(
+        conn, 1, {"id": 9, "score": 90, "grade": "A"}, [{"severity": "info", "title": "Only info", "location": "x"}]
+    )
+    assert sent == 0 and calls == []
+
+    sent = nf.dispatch(
+        conn,
+        1,
+        {"id": 9, "score": 40, "grade": "F"},
+        [{"severity": "critical", "title": "RCE", "location": "https://n.example/x"}],
+    )
+    conn.close()
+    assert sent == 2
+    assert ("slack", "https://hooks.example/slack") in calls
+    assert ("discord", "https://hooks.example/discord") in calls
+
+
+def test_notification_routes_crud(app, client):
+    login(client)
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "N", "url": "https://notif.example", "csrf_token": token})
+    page = client.get("/websites/1/notifications").get_data(as_text=True)
+    assert "Notifications" in page
+    token = extract_csrf(page)
+    resp = client.post(
+        "/websites/1/notifications/add",
+        data={
+            "type": "slack",
+            "target": "https://hooks.slack.com/services/abc",
+            "min_severity": "high",
+            "csrf_token": token,
+        },
+        follow_redirects=True,
+    )
+    assert "Notification channel added" in resp.get_data(as_text=True)
+    conn = connect(app.config["DATABASE"])
+    row = conn.execute("SELECT * FROM notifications").fetchone()
+    conn.close()
+    assert row is not None and row["type"] == "slack" and row["min_severity"] == "high"
+
+    # validasi URL
+    resp = client.post(
+        "/websites/1/notifications/add",
+        data={"type": "slack", "target": "not-a-url", "csrf_token": token},
+        follow_redirects=True,
+    )
+    assert "must start with" in resp.get_data(as_text=True)
+
+    # toggle
+    client.post(f"/websites/1/notifications/{row['id']}/toggle", data={"csrf_token": token}, follow_redirects=True)
+    conn = connect(app.config["DATABASE"])
+    assert conn.execute("SELECT enabled FROM notifications WHERE id = ?", (row["id"],)).fetchone()["enabled"] == 0
+    conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Perbandingan scan
+# ---------------------------------------------------------------------------
+def _insert_scan_with_findings(conn, website_id: int, scan_id: int, findings: list[tuple[str, str, str]]):
+    """Sisipkan scan selesai + temuan (check_id, title_key, location)."""
+    conn.execute(
+        "INSERT OR IGNORE INTO scans (id, website_id, status, score, grade, created_at, finished_at)"
+        " VALUES (?, ?, 'done', 60, 'D', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')",
+        (scan_id, website_id),
+    )
+    for check_id, title_key, location in findings:
+        conn.execute(
+            "INSERT INTO findings (scan_id, website_id, check_id, title, category, severity, title_key, location, created_at)"
+            " VALUES (?, ?, ?, ?, 'headers', 'high', ?, ?, '2024-01-01T00:00:00Z')",
+            (scan_id, website_id, check_id, title_key.split(".")[-1], title_key, location),
+        )
+
+
+def test_compare_scans_new_persisting_fixed(app):
+    from app.services import compare_scans
+
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('C', 'https://c.example', 'c.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    _insert_scan_with_findings(
+        conn,
+        1,
+        100,
+        [
+            ("security_headers", "check.security_headers.find.missing.title", "https://c.example"),
+            ("sensitive_files", "check.sensitive_files.find.exposed.title", "https://c.example/.env"),
+            ("open_ports", "check.open_ports.find.open.title", "tcp://c.example:22"),
+        ],
+    )
+    _insert_scan_with_findings(
+        conn,
+        1,
+        101,
+        [
+            ("security_headers", "check.security_headers.find.missing.title", "https://c.example"),
+            ("cookie_security", "check.cookie_security.find.no_secure.title", "https://c.example"),
+        ],
+    )
+    conn.commit()
+    with app.app_context():
+        diff = compare_scans(conn, 101, 100)
+    conn.close()
+
+    def keys(bucket):
+        return sorted(f"{f['check_id']}|{f['location']}" for f in bucket)
+
+    assert keys(diff["new"]) == ["cookie_security|https://c.example"]
+    assert keys(diff["persisting"]) == ["security_headers|https://c.example"]
+    assert keys(diff["fixed"]) == ["open_ports|tcp://c.example:22", "sensitive_files|https://c.example/.env"]
+    assert diff["counts"] == {"new": 1, "persisting": 1, "fixed": 2}
+
+
+def test_compare_ignores_false_positive(app):
+    from app.services import compare_scans
+
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('F', 'https://f.example', 'f.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    _insert_scan_with_findings(conn, 1, 200, [("headers", "h.key", "https://f.example")])
+    _insert_scan_with_findings(conn, 1, 201, [])
+    conn.execute("UPDATE findings SET status = 'false_positive' WHERE scan_id = 200")
+    conn.commit()
+    with app.app_context():
+        diff = compare_scans(conn, 201, 200)
+    conn.close()
+    # temuan positif palsu tidak dihitung sebagai "fixed"
+    assert diff["counts"]["fixed"] == 0
+
+
+def test_compare_route_page(app, client):
+    login(client)
+    from app.services import finding_fingerprint  # noqa: F401
+
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('R', 'https://r.example', 'r.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    _insert_scan_with_findings(
+        conn, 1, 100, [("headers", "check.security_headers.find.missing.title", "https://r.example")]
+    )
+    _insert_scan_with_findings(
+        conn, 1, 101, [("cookie_security", "check.cookie_security.find.no_secure.title", "https://r.example")]
+    )
+    conn.commit()
+    conn.close()
+
+    html = client.get("/scans/101/compare").get_data(as_text=True)
+    assert "Scan Comparison" in html
+    assert "New" in html and "Fixed" in html
+    assert "still present" in html.lower() or "Still present" in html  # scan header
+
+
+def test_compare_route_without_previous_scan(app, client):
+    login(client)
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Only', 'https://only.example', 'only.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    _insert_scan_with_findings(conn, 1, 300, [])
+    conn.commit()
+    conn.close()
+    html = client.get("/scans/300/compare").get_data(as_text=True)
+    assert "no previous completed scan" in html.lower()
+
+
+# ---------------------------------------------------------------------------
+# Ekspor, kanban, pin
+# ---------------------------------------------------------------------------
+def _seed_findings_for_export(app):
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Exp', 'https://exp.example', 'exp.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO scans (id, website_id, status, score, grade, created_at, finished_at)"
+        " VALUES (900, 1, 'done', 50, 'E', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO findings (scan_id, website_id, check_id, title, category, severity, title_key, location, status, created_at)"
+        " VALUES (900, 1, 'headers', 'Missing header', 'headers', 'high', 'check.x.find.missing.title', 'https://exp.example', 'open', '2024-01-01T00:00:00Z')"
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_findings_export_csv_and_json(app, client):
+    login(client)
+    _seed_findings_for_export(app)
+    csv_resp = client.get("/findings/export?format=csv")
+    assert csv_resp.status_code == 200
+    assert csv_resp.mimetype.startswith("text/csv")
+    csv_text = csv_resp.get_data(as_text=True)
+    assert csv_text.splitlines()[0].startswith("id,website_name")
+    assert "Missing header" in csv_text
+
+    json_resp = client.get("/findings/export?format=json")
+    assert json_resp.status_code == 200
+    import json as _json
+
+    data = _json.loads(json_resp.get_data(as_text=True))
+    assert isinstance(data, list) and data[0]["title"] == "Missing header"
+    assert data[0]["website_name"] == "Exp"
+
+    # filter severity dihormati
+    json_empty = client.get("/findings/export?format=json&severity=low")
+    assert _json.loads(json_empty.get_data(as_text=True)) == []
+
+
+def test_findings_kanban_page_and_status_update(app, client):
+    login(client)
+    _seed_findings_for_export(app)
+    html = client.get("/findings/kanban").get_data(as_text=True)
+    assert "Findings Kanban Board" in html
+    assert "data-kanban-column" in html and "Missing header" in html
+    # ubah status lewat endpoint yang sama dengan drag-drop
+    page = client.get("/findings").get_data(as_text=True)
+    token = extract_csrf(page)
+    resp = client.post("/findings/1/status", data={"status": "fixed", "csrf_token": token})
+    assert resp.status_code in (200, 302)
+    conn = connect(app.config["DATABASE"])
+    assert conn.execute("SELECT status FROM findings WHERE id = 1").fetchone()["status"] == "fixed"
+    conn.close()
+
+
+def test_website_pin_toggle_and_ordering(app, client):
+    login(client)
+    for name, url in (("Older", "https://older.example"), ("Newer", "https://newer.example")):
+        token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+        client.post("/websites/new", data={"name": name, "url": url, "csrf_token": token}, follow_redirects=True)
+    token = extract_csrf(client.get("/websites").get_data(as_text=True))
+    resp = client.post("/websites/1/pin", data={"csrf_token": token}, follow_redirects=True)
+    assert resp.status_code == 200
+    conn = connect(app.config["DATABASE"])
+    assert conn.execute("SELECT pinned FROM websites WHERE id=1").fetchone()["pinned"] == 1
+    conn.close()
+    html = client.get("/websites").get_data(as_text=True)
+    # yang pinned muncul lebih dahulu
+    assert html.index("Older") < html.index("Newer")
+
+    token = extract_csrf(html)
+    client.post("/websites/1/pin", data={"csrf_token": token}, follow_redirects=True)
+    conn = connect(app.config["DATABASE"])
+    assert conn.execute("SELECT pinned FROM websites WHERE id=1").fetchone()["pinned"] == 0
+    conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Monitor, highlight, dashboard charts
+# ---------------------------------------------------------------------------
+def test_monitor_page_and_api(app, client):
+    login(client)
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Mon', 'https://mon.example', 'mon.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO scans (id, website_id, status, progress, current_check, checks_done, checks_total, created_at)"
+        " VALUES (800, 1, 'running', 35, 'Security headers', 3, 9, '2024-01-01T00:00:00Z')"
+    )
+    conn.commit()
+    conn.close()
+    html = client.get("/monitor").get_data(as_text=True)
+    assert "Live Monitor" in html
+    assert "Mon" in html and 'data-monitor-scan="800"' in html
+    data = client.get("/api/monitor").get_json()
+    assert data["running"] and data["running"][0]["id"] == 800
+    assert data["running"][0]["progress"] == 35
+
+
+def test_highlight_filters():
+    from app.highlight import highlight_evidence, highlight_json
+
+    j = str(highlight_json({"key": "value", "n": 3}))
+    assert "tk-key" in j and "tk-string" in j and "tk-number" in j
+    e = str(highlight_evidence("GET https://example.com HTTP/1.1\nServer: nginx"))
+    assert "tk-key" in e and "tk-string" in e
+    # aman terhadap HTML/script injection
+    evil = str(highlight_evidence("<script>alert(1)</script>"))
+    assert "<script>" not in evil and "&lt;script&gt;" in evil
+
+
+def test_dashboard_has_new_charts_and_data(app, client):
+    login(client)
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Chart', 'https://chart.example', 'chart.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO scans (id, website_id, status, score, grade, created_at, finished_at)"
+        " VALUES (700, 1, 'done', 72.5, 'C', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO findings (scan_id, website_id, check_id, title, category, severity, status, created_at)"
+        " VALUES (700, 1, 'headers', 'Missing HSTS', 'headers', 'high', 'open', '2024-01-01T00:00:00Z')"
+    )
+    conn.commit()
+    conn.close()
+    html = client.get("/").get_data(as_text=True)
+    assert "Findings Heatmap" in html and "Score Trend per Website" in html
+    assert "heatmapChart" in html and "perSiteChart" in html
+    from app.services import findings_heatmap, score_trend_by_website
+
+    conn = connect(app.config["DATABASE"])
+    heat = findings_heatmap(conn)
+    series = score_trend_by_website(conn)
+    conn.close()
+    assert heat["categories"] and heat["scans"] and heat["max"] >= 1
+    assert series and series[0]["name"] == "Chart"
+
+
+# ---------------------------------------------------------------------------
+# CLI & REST API
+# ---------------------------------------------------------------------------
+def test_cli_migrate_command(tmp_path, capsys):
+    from app import cli
+
+    db = str(tmp_path / "cli.sqlite3")
+    rc = cli.main(["--db", db, "migrate"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Schema version" in out
+
+
+def test_cli_scan_unknown_check(tmp_path):
+    from app import cli
+
+    db = str(tmp_path / "cli2.sqlite3")
+    rc = cli.main(["--db", db, "scan", "https://example.com", "--checks", "not_a_check"])
+    assert rc == 2
+
+
+def test_api_key_lifecycle_and_endpoints(app, client):
+    from app.api_v1 import create_api_key
+
+    login(client)
+    # buat website via UI
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "API", "url": "https://api.example", "csrf_token": token})
+    conn = connect(app.config["DATABASE"])
+    raw_key = create_api_key(conn, 1, "test")
+    conn.close()
+    assert raw_key.startswith("aeg_")
+    headers = {"X-API-Key": raw_key}
+
+    # tanpa kunci -> 401
+    assert client.get("/api/v1/websites").status_code == 401
+    assert client.get("/api/v1/websites", headers={"X-API-Key": "wrong"}).status_code == 401
+
+    resp = client.get("/api/v1/websites", headers=headers)
+    assert resp.status_code == 200
+    items = resp.get_json()["items"]
+    assert any(i["name"] == "API" for i in items)
+
+    # tambah website via API
+    resp = client.post("/api/v1/websites", headers=headers, json={"url": "https://api2.example"})
+    assert resp.status_code == 201
+    wid = resp.get_json()["id"]
+    # duplikat -> 409
+    assert client.post("/api/v1/websites", headers=headers, json={"url": "https://api2.example"}).status_code == 409
+
+    # mulai scan -> 202 (scheduler disabled in test app)
+    resp = client.post(f"/api/v1/websites/{wid}/scan", headers=headers)
+    assert resp.status_code == 202
+    scan_id = resp.get_json()["scan_id"]
+    status = client.get(f"/api/v1/scans/{scan_id}", headers=headers)
+    assert status.status_code == 200
+    # check endpoint
+    assert client.get("/api/v1/check", headers=headers).get_json()["status"] == "ok"
+    # findings list
+    assert client.get("/api/v1/findings", headers=headers).status_code == 200
+
+
+def test_api_rate_limit(app, client):
+    from app import api_v1
+    from app.api_v1 import create_api_key
+
+    conn = connect(app.config["DATABASE"])
+    raw_key = create_api_key(conn, 1, "limited")
+    conn.close()
+    headers = {"X-API-Key": raw_key}
+    api_v1._RATE_BUCKETS.clear()
+    original = api_v1.RATE_LIMIT_PER_MINUTE
+    api_v1.RATE_LIMIT_PER_MINUTE = 2
+    try:
+        assert client.get("/api/v1/check", headers=headers).status_code == 200
+        assert client.get("/api/v1/check", headers=headers).status_code == 200
+        assert client.get("/api/v1/check", headers=headers).status_code == 429
+    finally:
+        api_v1.RATE_LIMIT_PER_MINUTE = original
+        api_v1._RATE_BUCKETS.clear()
+
+
+def test_api_keys_page(app, client):
+    login(client)
+    page = client.get("/users/api-keys").get_data(as_text=True)
+    assert "API Keys" in page
+    token = extract_csrf(page)
+    resp = client.post("/users/api-keys", data={"name": "Mesin CI", "csrf_token": token}, follow_redirects=True)
+    html = resp.get_data(as_text=True)
+    assert "aeg_" in html  # kunci ditampilkan sekali
+    assert "Mesin CI" in html
+
+
+# ---------------------------------------------------------------------------
+# Backup / restore / retensi
+# ---------------------------------------------------------------------------
+def test_backup_restore_functions(app):
+    from app import backup
+    from app.db import connect
+
+    db = app.config["DATABASE"]
+    bdir = Path(db).parent / "backups"
+    # isi data
+    conn = connect(db)
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('B', 'https://b.example', 'b.example', '{}', 'idle', '2024-01-01T00:00:00Z', '2024-01-01T00:00:00Z')"
+    )
+    conn.commit()
+    conn.close()
+
+    path = backup.create_backup(db, bdir)
+    assert path.exists() and backup.validate_sqlite_file(path)
+    assert any(b["name"] == path.name for b in backup.list_backups(bdir))
+
+    # hapus data lalu restore
+    conn = connect(db)
+    conn.execute("DELETE FROM websites")
+    conn.commit()
+    assert conn.execute("SELECT COUNT(*) FROM websites").fetchone()[0] == 0
+    conn.close()
+    backup.restore_backup(db, path)
+    conn = connect(db)
+    assert conn.execute("SELECT COUNT(*) FROM websites").fetchone()[0] == 1
+    conn.close()
+
+
+def test_retention_cleanup(app):
+    from app import backup
+    from app.db import connect
+
+    conn = connect(app.config["DATABASE"])
+    conn.execute(
+        "INSERT INTO websites (name, url, host, config, status, created_at, updated_at)"
+        " VALUES ('Old', 'https://old.example', 'old.example', '{}', 'idle', '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO scans (id, website_id, status, created_at, finished_at)"
+        " VALUES (1, 1, 'done', '2020-01-01T00:00:00Z', '2020-01-01T00:00:00Z'),"
+        "        (2, 1, 'done', '2025-12-30T00:00:00Z', '2025-12-30T00:00:00Z')"
+    )
+    conn.commit()
+    backup.set_retention_days(conn, 30)
+    assert backup.get_retention_days(conn) == 30
+    summary = backup.retention_summary(conn)
+    assert summary["eligible"] >= 1
+    deleted = backup.cleanup_old_scans(conn)
+    conn.close()
+    assert deleted >= 1
+
+
+def test_backup_routes_require_admin(app, client):
+    login(client)
+    page = client.get("/users/backup").get_data(as_text=True)
+    assert "Backup &amp; Retention" in page
+    token = extract_csrf(page)
+    resp = client.post("/users/backup/create", data={"csrf_token": token}, follow_redirects=True)
+    assert resp.status_code == 200 and "Backup created" in resp.get_data(as_text=True)
+    # atur retensi
+    resp = client.post(
+        "/users/backup/retention",
+        data={"csrf_token": token, "retention_days": "90"},
+        follow_redirects=True,
+    )
+    assert "Retention set to 90" in resp.get_data(as_text=True)

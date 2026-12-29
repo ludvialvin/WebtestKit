@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t("compare.title") }}{% endblock %}
+{% block page_title %}{{ t("compare.title") }}{% endblock %}
+{% block page_subtitle %}{{ scan.website.name if scan.website else '' }} · {{ t("compare.subtitle") }}{% endblock %}
+{% block header_actions %}
+  <a href="{{ url_for('main.scan_view', scan_id=scan.id) }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">← {{ t("compare.back") }}</a>
+{% endblock %}
+
+{% block content %}
+{% if diff is none %}
+<div class="card rounded-2xl p-10 text-center">
+  <p class="text-sm text-slate-500 dark:text-slate-400">{{ t("compare.no_previous") }}</p>
+</div>
+{% else %}
+<div class="mb-5 grid gap-4 sm:grid-cols-3">
+  {% set bucket_labels = {
+    "new": t("compare.new"), "persisting": t("compare.persisting"), "fixed": t("compare.fixed"),
+  } %}
+  {% set bucket_descs = {
+    "new": t("compare.new_desc"), "persisting": t("compare.persisting_desc"), "fixed": t("compare.fixed_desc"),
+  } %}
+  {% for key, tone in [("new", "red"), ("persisting", "amber"), ("fixed", "emerald")] %}
+  <div class="card rounded-2xl p-5">
+    <div class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ bucket_labels[key] }}</div>
+    <div class="mt-1 text-3xl font-semibold
+      {% if tone == 'red' %}text-red-600 dark:text-red-300{% elif tone == 'amber' %}text-amber-600 dark:text-amber-300{% else %}text-emerald-600 dark:text-emerald-300{% endif %}">{{ diff.counts[key] }}</div>
+    <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ bucket_descs[key] }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="mb-4 text-xs text-slate-500 dark:text-slate-400">
+  {{ t("compare.vs", id=diff.previous_scan_id) }} ·
+  <a href="{{ url_for('main.scan_view', scan_id=diff.previous_scan_id) }}" class="text-sky-600 hover:underline dark:text-sky-400">#{{ diff.previous_scan_id }}</a>
+</div>
+
+<div class="space-y-5">
+  {% for bucket in ["new", "persisting", "fixed"] %}
+  <div class="card rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ bucket_labels[bucket] }} ({{ diff[bucket]|length }})</h2>
+    {% if diff[bucket] %}
+    <div class="mt-3 space-y-2">
+      {% for f in diff[bucket] %}
+      <div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/40">
+        <span class="rounded border px-1.5 py-0.5 text-[10px] font-semibold {{ severity_meta[f.severity].badge }}">{{ severity_meta[f.severity].label }}</span>
+        <span class="min-w-0 flex-1 text-xs text-slate-700 dark:text-slate-200">{{ f.title }}</span>
+        <span class="truncate text-[10px] text-slate-500 dark:text-slate-400">{{ f.location }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ t("compare.empty") }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

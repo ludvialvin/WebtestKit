@@ -23,7 +23,7 @@ XSS_PAYLOADS = [
 
 SQLI_PAYLOADS = [
     "'",
-    "\"",
+    '"',
     "' OR '1'='1",
     "1' AND '1'='2",
 ]
@@ -40,7 +40,20 @@ SQL_ERRORS = [
     "syntax error at or near",
 ]
 
-REDIRECT_PARAM_HINTS = ("next", "url", "redirect", "return", "returnto", "continue", "dest", "target", "to", "redir", "callback", "goto")
+REDIRECT_PARAM_HINTS = (
+    "next",
+    "url",
+    "redirect",
+    "return",
+    "returnto",
+    "continue",
+    "dest",
+    "target",
+    "to",
+    "redir",
+    "callback",
+    "goto",
+)
 
 
 def _candidate_urls(html: str, base_url: str) -> list[str]:
@@ -93,17 +106,24 @@ def xss_reflected(ctx: CheckContext) -> CheckOutcome:
                 if payload in r.text:
                     findings += 1
                     ctx.finding(
-                        "reflected", "high", params={"param": key, "url": target_url},
+                        "reflected",
+                        "high",
+                        params={"param": key, "url": target_url},
                         evidence=f"URL: {target_url}\nPayload found verbatim in the response body ({len(r.text)} bytes)",
-                        location=target_url, confidence="medium",
+                        location=target_url,
+                        confidence="medium",
                     )
                     break
                 # pantulan parsial juga dicatat
                 if "<script>alert(1)</script>" in r.text:
                     findings += 1
                     ctx.finding(
-                        "partial", "medium", params={"param": key, "url": target_url},
-                        evidence=f"URL: {target_url}", location=target_url, confidence="low",
+                        "partial",
+                        "medium",
+                        params={"param": key, "url": target_url},
+                        evidence=f"URL: {target_url}",
+                        location=target_url,
+                        confidence="low",
                     )
                     break
     details = {"tested": tested[:30], "tested_count": len(tested), "findings": findings}
@@ -146,10 +166,12 @@ def sqli_error_based(ctx: CheckContext) -> CheckOutcome:
                 if matched:
                     findings += 1
                     ctx.finding(
-                        "sqli", "high",
+                        "sqli",
+                        "high",
                         params={"payload": payload, "param": key, "signals": ", ".join(matched)},
                         evidence=f"URL: {target_url}\nError signals: {', '.join(matched)}",
-                        location=target_url, confidence="medium",
+                        location=target_url,
+                        confidence="medium",
                     )
                     break
     details = {"tested": tested[:30], "tested_count": len(tested), "findings": findings}
@@ -190,9 +212,12 @@ def open_redirect(ctx: CheckContext) -> CheckOutcome:
                 if final.startswith("https://aegira-redirect.invalid") or "aegira-redirect.invalid" in final:
                     found += 1
                     ctx.finding(
-                        "redirect", "medium", params={"param": key, "url": final},
+                        "redirect",
+                        "medium",
+                        params={"param": key, "url": final},
                         evidence=f"GET {target_url} -> redirect to {final}",
-                        location=target_url, confidence="high",
+                        location=target_url,
+                        confidence="high",
                     )
     details = {"tested": tested[:20], "tested_count": len(tested), "findings": found}
     if found:
@@ -237,11 +262,17 @@ def csrf_protection(ctx: CheckContext) -> CheckOutcome:
     if weak:
         severity = "high" if any(w["has_password"] for w in weak) else "medium"
         ctx.finding(
-            "weak", severity, params={"count": len(weak)},
-            evidence="Forms: " + ", ".join(w["action"] for w in weak[:5]), confidence="low",
+            "weak",
+            severity,
+            params={"count": len(weak)},
+            evidence="Forms: " + ", ".join(w["action"] for w in weak[:5]),
+            confidence="low",
         )
         return ctx.outcome(
-            "warn", 55, "check_summary.csrf_weak",
-            {"weak": len(weak), "total": len(forms)}, details,
+            "warn",
+            55,
+            "check_summary.csrf_weak",
+            {"weak": len(weak), "total": len(forms)},
+            details,
         )
     return ctx.outcome("pass", 100, "check_summary.csrf_ok", {}, details)

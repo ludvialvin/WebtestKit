@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ t("monitor.title") }}{% endblock %}
+{% block page_title %}{{ t("monitor.title") }}{% endblock %}
+{% block page_subtitle %}{{ t("monitor.subtitle") }}{% endblock %}
+
+{% block content %}
+<div class="mb-4 flex items-center gap-3">
+  <span class="rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2 py-1 text-xs text-cyan-700 dark:text-cyan-300" id="runningCount">
+    {{ t("monitor.running_count", count=running|length) }}
+  </span>
+  <a href="{{ url_for('main.websites') }}" class="text-xs text-sky-600 hover:underline dark:text-sky-400">{{ t("dashboard.all_websites") }}</a>
+</div>
+
+<div id="monitorBoard" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  {% for s in running %}
+  <div class="card rounded-2xl p-4" data-monitor-scan="{{ s.id }}">
+    <div class="flex items-center justify-between gap-2">
+      <a href="{{ url_for('main.scan_view', scan_id=s.id) }}" class="truncate text-sm font-semibold text-slate-900 hover:text-sky-600 dark:text-white dark:hover:text-sky-300">{{ s.website_name }}</a>
+      <span class="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] text-cyan-700 dark:text-cyan-300">
+        <svg class="h-3 w-3 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>
+        {{ scan_status_meta[s.status].label }}
+      </span>
+    </div>
+    <div class="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{{ s.website_url }}</div>
+    <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+      <span class="truncate" data-current>{{ s.current_check or t("detail.preparing_checks") }}</span>
+      <span data-progress>{{ s.progress }}%</span>
+    </div>
+    <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+      <div class="h-full rounded-full bg-gradient-to-r from-cyan-400 to-sky-500 transition-all duration-500" style="width: {{ s.progress }}%" data-bar></div>
+    </div>
+    <div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+      <span data-done>{{ s.checks_done }}</span>/<span data-total>{{ s.checks_total }}</span> {{ t("common.checks") }} ·
+      <span data-findings>{{ s.findings_count }}</span> {{ t("common.findings") }}
+    </div>
+  </div>
+  {% else %}
+  <div class="card col-span-full rounded-2xl p-10 text-center" id="monitorEmpty">
+    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t("monitor.none_running") }}</p>
+  </div>
+  {% endfor %}
+</div>
+
+{% if recent %}
+<div class="mt-6">
+  <h2 class="mb-3 text-sm font-semibold text-slate-900 dark:text-white">{{ t("monitor.recent") }}</h2>
+  <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    {% for s in recent %}
+    <a href="{{ url_for('main.scan_view', scan_id=s.id) }}" class="card flex items-center justify-between gap-3 rounded-xl p-3 hover:border-slate-300 dark:hover:border-slate-600">
+      <span class="min-w-0">
+        <span class="block truncate text-xs font-medium text-slate-800 dark:text-slate-200">{{ s.website_name }}</span>
+        <span class="block text-[10px] text-slate-500 dark:text-slate-400">#{{ s.id }} · {{ s.finished_at | datetime_id }}</span>
+      </span>
+      <span class="rounded border px-1.5 py-0.5 text-[10px] {{ scan_status_meta[s.status].badge }}">{{ scan_status_meta[s.status].label }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const board = document.getElementById('monitorBoard');
+    if (!board) return;
+    // Ambil ulang seluruh data lewat fetch API setiap 2 detik; halaman
+    // dibangun ulang hanya bila daftar scan berubah.
+    async function poll() {
+      try {
+        const res = await fetch('/api/monitor', { headers: { 'X-Requested-With': 'fetch' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const running = data.running || [];
+        const ids = running.map(r => r.id).join(',');
+        board.dataset.ids = board.dataset.ids || '{{ running | map(attribute="id") | join(",") }}';
+        if (ids !== board.dataset.ids) {
+          board.dataset.ids = ids;
+          window.location.reload();
+          return;
+        }
+        running.forEach(function (scan) {
+          const card = board.querySelector(`[data-monitor-scan="${scan.id}"]`);
+          if (!card) return;
+          card.querySelector('[data-progress]').textContent = scan.progress + '%';
+          card.querySelector('[data-bar]').style.width = scan.progress + '%';
+          if (scan.current_check) card.querySelector('[data-current]').textContent = scan.current_check;
+          card.querySelector('[data-done]').textContent = scan.checks_done;
+          card.querySelector('[data-total]').textContent = scan.checks_total;
+          card.querySelector('[data-findings]').textContent = scan.findings_count;
+        });
+      } catch (e) { /* abaikan */ }
+      setTimeout(poll, 2000);
+    }
+    setTimeout(poll, 1500);
+  })();
+</script>
+{% endblock %}

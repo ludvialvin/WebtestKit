@@ -1,0 +1,21 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "app/static/vendor"]
+
+[tool.ruff.lint]
+# F = pyflakes, E9 = syntax errors, I = import sorting, B = bugbear
+select = ["F", "E9", "I", "B"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.black]
+line-length = 120
+target-version = ["py311"]
+extend-exclude = '\.venv|app/static/vendor'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

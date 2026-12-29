@@ -111,8 +111,11 @@ def security_headers(ctx: CheckContext) -> CheckOutcome:
     status = "pass" if score >= 85 else ("warn" if score >= 50 else "fail")
     if missing:
         return ctx.outcome(
-            status, score, "check_summary.headers_missing",
-            {"names": ", ".join(missing[:5])}, details,
+            status,
+            score,
+            "check_summary.headers_missing",
+            {"names": ", ".join(missing[:5])},
+            details,
         )
     return ctx.outcome(status, score, "check_summary.headers_all", {}, details)
 
@@ -139,20 +142,29 @@ def cookie_security(ctx: CheckContext) -> CheckOutcome:
         if not cookie["secure"] and resp.url.startswith("https://"):
             issues.append(f"{name}: tanpa Secure")
             ctx.finding(
-                "no_secure", "medium", params={"name": name},
-                evidence=f"Set-Cookie: {cookie['raw'][:200]}", confidence="high",
+                "no_secure",
+                "medium",
+                params={"name": name},
+                evidence=f"Set-Cookie: {cookie['raw'][:200]}",
+                confidence="high",
             )
         if not cookie["httponly"]:
             issues.append(f"{name}: tanpa HttpOnly")
             ctx.finding(
-                "no_httponly", "low", params={"name": name},
-                evidence=f"Set-Cookie: {cookie['raw'][:200]}", confidence="high",
+                "no_httponly",
+                "low",
+                params={"name": name},
+                evidence=f"Set-Cookie: {cookie['raw'][:200]}",
+                confidence="high",
             )
         if not cookie["samesite"]:
             issues.append(f"{name}: tanpa SameSite")
             ctx.finding(
-                "no_samesite", "low", params={"name": name},
-                evidence=f"Set-Cookie: {cookie['raw'][:200]}", confidence="medium",
+                "no_samesite",
+                "low",
+                params={"name": name},
+                evidence=f"Set-Cookie: {cookie['raw'][:200]}",
+                confidence="medium",
             )
         elif cookie["samesite"].lower() == "none" and not cookie["secure"]:
             issues.append(f"{name}: SameSite=None tanpa Secure")
@@ -160,7 +172,10 @@ def cookie_security(ctx: CheckContext) -> CheckOutcome:
     status = "pass" if not issues else ("warn" if score >= 60 else "fail")
     summary_key = "check_summary.cookies_safe" if not issues else "check_summary.cookies_issues"
     return ctx.outcome(
-        status, score, summary_key, {"count": len(issues)},
+        status,
+        score,
+        summary_key,
+        {"count": len(issues)},
         {"cookies": cookies, "issues": issues},
     )
 
@@ -266,12 +281,15 @@ def mixed_content(ctx: CheckContext) -> CheckOutcome:
         for el in soup.find_all(tag):
             value = (el.get(attr) or "").strip()
             if value.lower().startswith("http://"):
-                insecure.append(f"<{tag} {attr}=\"{value[:150]}\">")
+                insecure.append(f'<{tag} {attr}="{value[:150]}">')
     details = {"resources": insecure[:20], "count": len(insecure)}
     if insecure:
         ctx.finding(
-            "mixed", "medium", params={"count": len(insecure)},
-            evidence="\n".join(insecure[:10]), confidence="high",
+            "mixed",
+            "medium",
+            params={"count": len(insecure)},
+            evidence="\n".join(insecure[:10]),
+            confidence="high",
         )
         return ctx.outcome("warn", 45, "check_summary.mixed_found", {"count": len(insecure)}, details)
     return ctx.outcome("pass", 100, "check_summary.mixed_none", {}, details)

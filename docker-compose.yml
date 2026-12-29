@@ -1,0 +1,49 @@
+services:
+  aegira:
+    build: .
+    image: aegira:latest
+    restart: unless-stopped
+    environment:
+      # Ganti dengan nilai rahasia di produksi
+      SECRET_KEY: "${SECRET_KEY:-change-me-in-production}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-admin}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-admin123}"
+      SCAN_MAX_CONCURRENCY: "${SCAN_MAX_CONCURRENCY:-4}"
+      SCHEDULER_INTERVAL: "${SCHEDULER_INTERVAL:-60}"
+      # SMTP opsional untuk notifikasi email
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_SENDER: "${SMTP_SENDER:-}"
+    volumes:
+      - aegira-data:/app/data
+    expose:
+      - "8000"
+    networks:
+      - aegira-net
+
+  # Reverse proxy dengan TLS otomatis (Let's Encrypt) lewat Caddy.
+  # Ganti example.com dengan domain Anda, lalu arahkan DNS ke host ini.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - aegira
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - aegira-net
+
+volumes:
+  aegira-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  aegira-net:

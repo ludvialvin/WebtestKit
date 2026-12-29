@@ -53,6 +53,289 @@ CATALOG: dict[str, dict[str, str]] = {
     "common.theme": {"en": "Theme", "id": "Tema"},
     "common.settings": {"en": "Settings", "id": "Pengaturan"},
     "common.download": {"en": "Download", "id": "Unduh"},
+    # ------------------------------------------------------------------ backup & retensi
+    "backup.title": {"en": "Backup & Retention", "id": "Backup & Retensi"},
+    "backup.subtitle": {
+        "en": "Database backups and automatic cleanup of old scans",
+        "id": "Backup database dan pembersihan scan lama otomatis",
+    },
+    "backup.create": {"en": "Create backup", "id": "Buat backup"},
+    "backup.created": {"en": "Backup created: {name}", "id": "Backup dibuat: {name}"},
+    "backup.restore": {"en": "Restore", "id": "Pulihkan"},
+    "backup.restored": {"en": "Database restored from {name}", "id": "Database dipulihkan dari {name}"},
+    "backup.invalid": {"en": "Backup file is not valid.", "id": "File backup tidak valid."},
+    "backup.restore_failed": {"en": "Restore failed: {error}", "id": "Pemulihan gagal: {error}"},
+    "backup.restore_confirm": {
+        "en": "Restore this backup? Current data will be replaced.",
+        "id": "Pulihkan backup ini? Data saat ini akan diganti.",
+    },
+    "backup.empty": {"en": "No backups yet.", "id": "Belum ada backup."},
+    "backup.col_name": {"en": "File", "id": "File"},
+    "backup.col_size": {"en": "Size", "id": "Ukuran"},
+    "backup.col_time": {"en": "Created", "id": "Dibuat"},
+    "retention.title": {"en": "Data Retention", "id": "Retensi Data"},
+    "retention.hint": {
+        "en": "Automatically delete completed scans older than this many days. 0 disables cleanup.",
+        "id": "Hapus otomatis scan selesai yang lebih tua dari sekian hari. 0 menonaktifkan pembersihan.",
+    },
+    "retention.days": {"en": "Retention (days)", "id": "Retensi (hari)"},
+    "retention.run_now": {"en": "Run cleanup now", "id": "Jalankan pembersihan sekarang"},
+    "retention.save": {"en": "Save policy", "id": "Simpan kebijakan"},
+    "retention.saved": {
+        "en": "Retention set to {days} day(s). {deleted} scan(s) removed.",
+        "id": "Retensi diatur ke {days} hari. {deleted} scan dihapus.",
+    },
+    "retention.eligible": {"en": "{count} scan(s) eligible for removal", "id": "{count} scan dapat dihapus"},
+    "retention.total": {"en": "{count} total scan(s)", "id": "{count} total scan"},
+    # ------------------------------------------------------------------ API keys
+    "apikeys.title": {"en": "API Keys", "id": "Kunci API"},
+    "apikeys.subtitle": {
+        "en": "Create keys for the REST API (/api/v1)",
+        "id": "Buat kunci untuk REST API (/api/v1)",
+    },
+    "apikeys.new": {"en": "Create API key", "id": "Buat kunci API"},
+    "apikeys.name": {"en": "Key name", "id": "Nama kunci"},
+    "apikeys.created_once": {
+        "en": "Copy this key now — it will not be shown again:",
+        "id": "Salin kunci ini sekarang — tidak akan ditampilkan lagi:",
+    },
+    "apikeys.empty": {"en": "No API keys yet.", "id": "Belum ada kunci API."},
+    "apikeys.delete": {"en": "Revoke", "id": "Cabut"},
+    "apikeys.col_name": {"en": "Name", "id": "Nama"},
+    "apikeys.col_created": {"en": "Created", "id": "Dibuat"},
+    "apikeys.col_last_used": {"en": "Last used", "id": "Terakhir dipakai"},
+    "apikeys.rate_limit": {
+        "en": "Rate limit: 60 requests per minute per key.",
+        "id": "Batas laju: 60 permintaan per menit per kunci.",
+    },
+    "apikeys.owner": {"en": "Owner", "id": "Pemilik"},
+    # ------------------------------------------------------------------ monitor
+    "monitor.title": {"en": "Live Monitor", "id": "Pemantauan Langsung"},
+    "monitor.subtitle": {
+        "en": "All running scans in real time",
+        "id": "Semua pemindaian yang berjalan secara langsung",
+    },
+    "monitor.nav": {"en": "Monitor", "id": "Monitor"},
+    "monitor.none_running": {
+        "en": "No scans are running right now.",
+        "id": "Tidak ada pemindaian yang berjalan saat ini.",
+    },
+    "monitor.running_count": {"en": "{count} scan(s) running", "id": "{count} pemindaian berjalan"},
+    "monitor.recent": {"en": "Recently finished", "id": "Baru saja selesai"},
+    "monitor.open": {"en": "Open", "id": "Buka"},
+    "dashboard.heatmap_title": {"en": "Findings Heatmap", "id": "Heatmap Temuan"},
+    "dashboard.heatmap_sub": {
+        "en": "Risky findings per category across recent scans",
+        "id": "Temuan berisiko per kategori pada scan terbaru",
+    },
+    "dashboard.per_site_title": {"en": "Score Trend per Website", "id": "Tren Skor per Website"},
+    "dashboard.per_site_sub": {
+        "en": "Latest scores for each website",
+        "id": "Skor terbaru tiap website",
+    },
+    "dashboard.heatmap_empty": {
+        "en": "Not enough scan data yet.",
+        "id": "Data scan belum cukup.",
+    },
+    "websites.pin": {"en": "Pin website", "id": "Sematkan website"},
+    "websites.unpin": {"en": "Unpin website", "id": "Lepas sematan website"},
+    "websites.pinned": {"en": "Pinned", "id": "Disematkan"},
+    # ------------------------------------------------------------------ ekspor & kanban
+    "findings.export_csv": {"en": "Export CSV", "id": "Ekspor CSV"},
+    "findings.export_json": {"en": "Export JSON", "id": "Ekspor JSON"},
+    "findings.kanban": {"en": "Kanban board", "id": "Papan kanban"},
+    "kanban.title": {"en": "Findings Kanban Board", "id": "Papan Kanban Temuan"},
+    "kanban.subtitle": {
+        "en": "Drag a card to change its status",
+        "id": "Seret kartu untuk mengubah statusnya",
+    },
+    "kanban.drag_hint": {
+        "en": "Drag & drop cards between columns to update status.",
+        "id": "Seret & lepas kartu antar kolom untuk mengubah status.",
+    },
+    "kanban.empty": {"en": "Drop findings here", "id": "Letakkan temuan di sini"},
+    "kanban.updated": {"en": "Finding status updated.", "id": "Status temuan diperbarui."},
+    "kanban.list_view": {"en": "List view", "id": "Tampilan daftar"},
+    "kanban.status_failed": {"en": "Failed to update status.", "id": "Gagal memperbarui status."},
+    # ------------------------------------------------------------------ perbandingan
+    "compare.title": {"en": "Scan Comparison", "id": "Perbandingan Scan"},
+    "compare.subtitle": {
+        "en": "Changes compared with the previous completed scan",
+        "id": "Perubahan dibandingkan scan selesai sebelumnya",
+    },
+    "compare.no_previous": {
+        "en": "There is no previous completed scan to compare against.",
+        "id": "Belum ada scan selesai sebelumnya untuk dibandingkan.",
+    },
+    "compare.new": {"en": "New", "id": "Baru"},
+    "compare.persisting": {"en": "Still present", "id": "Tetap ada"},
+    "compare.fixed": {"en": "Fixed", "id": "Membaik"},
+    "compare.new_desc": {
+        "en": "Findings that did not exist in the previous scan",
+        "id": "Temuan yang belum ada pada scan sebelumnya",
+    },
+    "compare.persisting_desc": {
+        "en": "Findings still present from the previous scan",
+        "id": "Temuan yang masih ada sejak scan sebelumnya",
+    },
+    "compare.fixed_desc": {
+        "en": "Findings from the previous scan that are gone now",
+        "id": "Temuan scan sebelumnya yang kini sudah hilang",
+    },
+    "compare.back": {"en": "Back to scan", "id": "Kembali ke scan"},
+    "compare.empty": {"en": "Nothing here.", "id": "Tidak ada apa pun di sini."},
+    "compare.label_new": {"en": "New", "id": "Baru"},
+    "compare.label_persisting": {"en": "Persisting", "id": "Tetap"},
+    "compare.vs": {"en": "vs scan #{id}", "id": "vs scan #{id}"},
+    "compare.score_change": {"en": "Score change", "id": "Perubahan skor"},
+    # ------------------------------------------------------------------ notifikasi
+    "notifications.title": {"en": "Notifications", "id": "Notifikasi"},
+    "notifications.subtitle": {
+        "en": "Send a message when a scan finds findings at or above a severity",
+        "id": "Kirim pesan saat scan menemukan temuan yang setara atau di atas tingkat tertentu",
+    },
+    "notifications.add": {"en": "Add Channel", "id": "Tambah Kanal"},
+    "notifications.type": {"en": "Channel", "id": "Kanal"},
+    "notifications.target": {"en": "Target", "id": "Tujuan"},
+    "notifications.target_hint": {
+        "en": "Email address, or Slack/Discord webhook URL",
+        "id": "Alamat email, atau URL webhook Slack/Discord",
+    },
+    "notifications.min_severity": {"en": "Notify at severity", "id": "Notifikasi pada tingkat"},
+    "notifications.type_email": {"en": "Email", "id": "Email"},
+    "notifications.type_slack": {"en": "Slack webhook", "id": "Webhook Slack"},
+    "notifications.type_discord": {"en": "Discord webhook", "id": "Webhook Discord"},
+    "notifications.type_webhook": {"en": "Generic webhook", "id": "Webhook umum"},
+    "notifications.enabled": {"en": "Enabled", "id": "Aktif"},
+    "notifications.disabled": {"en": "Disabled", "id": "Nonaktif"},
+    "notifications.enable": {"en": "Enable", "id": "Aktifkan"},
+    "notifications.disable": {"en": "Disable", "id": "Matikan"},
+    "notifications.test": {"en": "Send test", "id": "Kirim uji"},
+    "notifications.delete": {"en": "Delete", "id": "Hapus"},
+    "notifications.empty": {"en": "No channels configured yet.", "id": "Belum ada kanal dikonfigurasi."},
+    "notifications.added": {"en": "Notification channel added.", "id": "Kanal notifikasi ditambahkan."},
+    "notifications.deleted": {"en": "Notification channel deleted.", "id": "Kanal notifikasi dihapus."},
+    "notifications.error_invalid": {"en": "Invalid channel configuration.", "id": "Konfigurasi kanal tidak valid."},
+    "notifications.error_url": {
+        "en": "Webhook URL must start with http:// or https://.",
+        "id": "URL webhook harus dimulai dengan http:// atau https://.",
+    },
+    "notifications.error_email": {
+        "en": "Please provide a valid email address.",
+        "id": "Masukkan alamat email yang valid.",
+    },
+    "notifications.no_channels": {"en": "No enabled channels to test.", "id": "Tidak ada kanal aktif untuk diuji."},
+    "notifications.test_title": {
+        "en": "Test notification (synthetic finding)",
+        "id": "Notifikasi uji (temuan sintetis)",
+    },
+    "notifications.test_sent": {
+        "en": "{sent} of {total} test message(s) sent.",
+        "id": "{sent} dari {total} pesan uji terkirim.",
+    },
+    "notifications.back": {"en": "Back to website", "id": "Kembali ke website"},
+    "notifications.smtp_hint": {
+        "en": "Email requires SMTP configuration (environment SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_SENDER).",
+        "id": "Email memerlukan konfigurasi SMTP (environment SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_SENDER).",
+    },
+    # ------------------------------------------------------------------ jadwal
+    "schedule.title": {"en": "Automatic Scan Schedule", "id": "Jadwal Pemindaian Otomatis"},
+    "schedule.hint": {
+        "en": "Run scans automatically on a recurring schedule, even without opening the app.",
+        "id": "Jalankan pemindaian otomatis secara berkala, bahkan tanpa membuka aplikasi.",
+    },
+    "schedule.enable": {"en": "Enable scheduled scans", "id": "Aktifkan jadwal pemindaian"},
+    "schedule.frequency": {"en": "Frequency", "id": "Frekuensi"},
+    "schedule.hourly": {"en": "Hourly", "id": "Tiap jam"},
+    "schedule.daily": {"en": "Daily", "id": "Harian"},
+    "schedule.weekly": {"en": "Weekly", "id": "Mingguan"},
+    "schedule.next_run": {"en": "Next run", "id": "Jadwal berikutnya"},
+    "schedule.last_run": {"en": "Last scheduled run", "id": "Terakhir dijalankan"},
+    "schedule.never": {"en": "Never", "id": "Belum pernah"},
+    "schedule.active_badge": {"en": "Scheduled", "id": "Terjadwal"},
+    "schedule.run_trigger": {"en": "Scheduled", "id": "Terjadwal"},
+    # ------------------------------------------------------------------ pengguna & audit
+    "nav.users": {"en": "Users", "id": "Pengguna"},
+    "nav.audit": {"en": "Audit Log", "id": "Audit Log"},
+    "flash.forbidden": {
+        "en": "You do not have permission for that action.",
+        "id": "Anda tidak memiliki izin untuk tindakan tersebut.",
+    },
+    "users.title": {"en": "Users", "id": "Pengguna"},
+    "users.subtitle": {
+        "en": "Manage accounts and roles",
+        "id": "Kelola akun dan peran",
+    },
+    "users.add": {"en": "Add User", "id": "Tambah Pengguna"},
+    "users.col_username": {"en": "Username", "id": "Username"},
+    "users.col_role": {"en": "Role", "id": "Peran"},
+    "users.col_created": {"en": "Created", "id": "Dibuat"},
+    "users.col_last_login": {"en": "Last login", "id": "Login terakhir"},
+    "users.col_actions": {"en": "Actions", "id": "Aksi"},
+    "users.role_admin": {"en": "Admin", "id": "Admin"},
+    "users.role_auditor": {"en": "Auditor", "id": "Auditor"},
+    "users.role_viewer": {"en": "Viewer", "id": "Hanya-baca"},
+    "users.role_hint": {
+        "en": "Admin manages everything; Auditor can scan and edit; Viewer is read-only.",
+        "id": "Admin mengelola semuanya; Auditor dapat memindai dan mengubah; Viewer hanya-baca.",
+    },
+    "users.permissions": {
+        "en": "Admin: full access · Auditor: scan + edit · Viewer: read only",
+        "id": "Admin: akses penuh · Auditor: scan + edit · Viewer: hanya-baca",
+    },
+    "users.save": {"en": "Save Role", "id": "Simpan Peran"},
+    "users.delete": {"en": "Delete", "id": "Hapus"},
+    "users.created": {"en": "User '{username}' created.", "id": "Pengguna '{username}' dibuat."},
+    "users.deleted": {"en": "User '{username}' deleted.", "id": "Pengguna '{username}' dihapus."},
+    "users.role_changed": {
+        "en": "Role for {username} set to {role}.",
+        "id": "Peran {username} diatur ke {role}.",
+    },
+    "users.error_username": {
+        "en": "Username must be at least 3 characters.",
+        "id": "Username minimal 3 karakter.",
+    },
+    "users.error_role": {"en": "Invalid role.", "id": "Peran tidak valid."},
+    "users.error_password": {
+        "en": "Password must be at least 8 characters.",
+        "id": "Password minimal 8 karakter.",
+    },
+    "users.error_exists": {
+        "en": "That username already exists.",
+        "id": "Username sudah dipakai.",
+    },
+    "users.error_self_demote": {
+        "en": "You cannot change your own admin role.",
+        "id": "Anda tidak dapat mengubah peran admin Anda sendiri.",
+    },
+    "users.error_self_delete": {
+        "en": "You cannot delete your own account.",
+        "id": "Anda tidak dapat menghapus akun sendiri.",
+    },
+    "user_form.title": {"en": "Add User", "id": "Tambah Pengguna"},
+    "user_form.subtitle": {
+        "en": "Create a new account with a role",
+        "id": "Buat akun baru beserta perannya",
+    },
+    "user_form.username": {"en": "Username", "id": "Username"},
+    "user_form.password": {"en": "Password", "id": "Password"},
+    "user_form.password_hint": {
+        "en": "At least 8 characters. The user will be asked to change it.",
+        "id": "Minimal 8 karakter. Pengguna akan diminta menggantinya.",
+    },
+    "user_form.role": {"en": "Role", "id": "Peran"},
+    "user_form.create": {"en": "Create User", "id": "Buat Pengguna"},
+    "audit.title": {"en": "Audit Log", "id": "Audit Log"},
+    "audit.subtitle": {
+        "en": "Recent activity by all users",
+        "id": "Aktivitas terbaru seluruh pengguna",
+    },
+    "audit.col_time": {"en": "Time", "id": "Waktu"},
+    "audit.col_user": {"en": "User", "id": "Pengguna"},
+    "audit.col_action": {"en": "Action", "id": "Aksi"},
+    "audit.col_detail": {"en": "Detail", "id": "Detail"},
+    "audit.col_ip": {"en": "IP", "id": "IP"},
+    "audit.empty": {"en": "No activity recorded yet.", "id": "Belum ada aktivitas tercatat."},
     # ------------------------------------------------------------------ aksi & flash
     "flash.website_added": {"en": "Website '{name}' added.", "id": "Website '{name}' ditambahkan."},
     "flash.config_saved": {"en": "Scan configuration saved.", "id": "Konfigurasi scan disimpan."},
@@ -82,8 +365,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "id": "Bahasa diubah ke {language}.",
     },
     "settings.saved": {"en": "Settings saved.", "id": "Pengaturan disimpan."},
-
-
     # ------------------------------------------------------------------ navigasi
     "nav.dashboard": {"en": "Dashboard", "id": "Dasbor"},
     "nav.websites": {"en": "Websites", "id": "Website"},
@@ -97,7 +378,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "Switch theme (Light / Dark / Follow system)",
         "id": "Ganti tema (Terang / Gelap / Ikuti sistem)",
     },
-
     # ------------------------------------------------------------------ tema
     "theme.light": {"en": "Light", "id": "Terang"},
     "theme.dark": {"en": "Dark", "id": "Gelap"},
@@ -106,14 +386,12 @@ CATALOG: dict[str, dict[str, str]] = {
     "theme.short_dark": {"en": "Dark", "id": "Gelap"},
     "theme.short_system": {"en": "System", "id": "Sistem"},
     "theme.default_badge": {"en": "default", "id": "default"},
-
     # ------------------------------------------------------------------ bahasa
     "lang.english": {"en": "English", "id": "Inggris"},
     "lang.indonesian": {"en": "Indonesian", "id": "Indonesia"},
     "lang.saved_en": {"en": "Language set to English.", "id": "Bahasa diatur ke Inggris."},
     "lang.saved_id": {"en": "Language set to Indonesian.", "id": "Bahasa diatur ke Indonesia."},
     "lang.invalid": {"en": "Unrecognized language option.", "id": "Pilihan bahasa tidak dikenali."},
-
     # ------------------------------------------------------------------ login
     "login.title": {"en": "Sign in", "id": "Masuk"},
     "login.username": {"en": "Username", "id": "Username"},
@@ -128,7 +406,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "Session expired. Please reload the page and try again.",
         "id": "Sesi kedaluwarsa, silakan muat ulang halaman dan coba lagi.",
     },
-
     # ------------------------------------------------------------------ dasbor
     "dashboard.page_subtitle": {
         "en": "Security testing overview across all websites",
@@ -176,7 +453,6 @@ CATALOG: dict[str, dict[str, str]] = {
     "dashboard.recent_scans": {"en": "Recent Scans", "id": "Pemindaian Terbaru"},
     "dashboard.no_scans": {"en": "No scans have been run yet.", "id": "Belum ada pemindaian dijalankan."},
     "dashboard.not_scanned": {"en": "Not scanned", "id": "Belum discan"},
-
     # ------------------------------------------------------------------ website
     "websites.page_subtitle": {
         "en": "Targets that have been or are being tested",
@@ -201,7 +477,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "No websites match your search.",
         "id": "Tidak ada website yang cocok dengan pencarian.",
     },
-
     # ------------------------------------------------------------------ form tambah
     "form.page_subtitle": {"en": "Register a new target to test", "id": "Daftarkan target baru untuk diuji"},
     "form.back_to_list": {"en": "Back to website list", "id": "Kembali ke daftar website"},
@@ -235,7 +510,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "id": "Website dengan URL tersebut sudah terdaftar.",
     },
     "form.added": {"en": "Website '{name}' added.", "id": "Website '{name}' ditambahkan."},
-
     # ------------------------------------------------------------------ detail website
     "detail.last_score": {"en": "Latest score", "id": "Skor terakhir"},
     "detail.no_result": {"en": "No results yet", "id": "Belum ada hasil"},
@@ -282,7 +556,6 @@ CATALOG: dict[str, dict[str, str]] = {
     "detail.no_history": {"en": "No history yet.", "id": "Belum ada riwayat."},
     "detail.view": {"en": "View", "id": "Lihat"},
     "detail.duration": {"en": "Progress", "id": "Progres"},
-
     # ------------------------------------------------------------------ konfigurasi
     "config.page_title": {"en": "Scan Configuration", "id": "Konfigurasi Scan"},
     "config.back": {"en": "Back to website detail", "id": "Kembali ke detail website"},
@@ -315,7 +588,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "{on} of {total} checks selected",
         "id": "{on} dari {total} pemeriksaan dipilih",
     },
-
     # ------------------------------------------------------------------ scan detail
     "scan.page_title": {"en": "Scan #{id} Results", "id": "Hasil Scan #{id}"},
     "scan.back_website": {"en": "← Website", "id": "← Website"},
@@ -333,7 +605,6 @@ CATALOG: dict[str, dict[str, str]] = {
     "scan.log_title": {"en": "Scan Log", "id": "Log Pemindaian"},
     "scan.waiting": {"en": "waiting…", "id": "menunggu…"},
     "scan.running": {"en": "Running", "id": "Berjalan"},
-
     # ------------------------------------------------------------------ temuan
     "findings.page_subtitle": {
         "en": "All findings across every website",
@@ -350,7 +621,6 @@ CATALOG: dict[str, dict[str, str]] = {
     },
     "findings.save_status": {"en": "Save", "id": "Simpan"},
     "findings.status_updated": {"en": "Finding status updated.", "id": "Status temuan diperbarui."},
-
     # ------------------------------------------------------------------ daftar check
     "checks.page_subtitle": {
         "en": "{count} check modules available",
@@ -363,7 +633,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "en": "every check runs non-destructively and only against targets you register yourself. Make sure you have written permission before testing systems owned by others.",
         "id": "seluruh check dijalankan secara non-destruktif dan hanya pada target yang Anda daftarkan sendiri. Pastikan Anda memiliki izin tertulis sebelum menguji sistem milik pihak lain.",
     },
-
     # ------------------------------------------------------------------ pengaturan
     "settings.page_subtitle": {
         "en": "Display preferences and application information",
@@ -420,7 +689,6 @@ CATALOG: dict[str, dict[str, str]] = {
         "id": "Tema mengikuti pengaturan sistem.",
     },
     "settings.theme_invalid": {"en": "Unrecognized theme option.", "id": "Pilihan tema tidak dikenali."},
-
     # ------------------------------------------------------------------ password
     "password.page_subtitle": {"en": "Change the password for {{username}}", "id": "Ubah password akun {{username}}"},
     "password.warning": {
@@ -433,51 +701,49 @@ CATALOG: dict[str, dict[str, str]] = {
     "password.confirm": {"en": "Confirm new password", "id": "Konfirmasi password baru"},
     "password.save": {"en": "Save Password", "id": "Simpan Password"},
     "password.error_current": {"en": "Current password is incorrect.", "id": "Password saat ini salah."},
-    "password.error_length": {"en": "New password must be at least 8 characters.", "id": "Password baru minimal 8 karakter."},
-    "password.error_mismatch": {"en": "Password confirmation does not match.", "id": "Konfirmasi password tidak cocok."},
+    "password.error_length": {
+        "en": "New password must be at least 8 characters.",
+        "id": "Password baru minimal 8 karakter.",
+    },
+    "password.error_mismatch": {
+        "en": "Password confirmation does not match.",
+        "id": "Konfirmasi password tidak cocok.",
+    },
     "password.error_csrf": {"en": "Invalid CSRF token.", "id": "CSRF token tidak valid."},
     "password.success": {"en": "Password changed successfully.", "id": "Password berhasil diubah."},
     "password.logged_out": {"en": "You have been signed out.", "id": "Anda telah keluar."},
-
     # ------------------------------------------------------------------ error
     "error.404": {"en": "Page not found", "id": "Halaman tidak ditemukan"},
     "error.500": {"en": "An error occurred on the server", "id": "Terjadi kesalahan pada server"},
     "error.back_dashboard": {"en": "Back to Dashboard", "id": "Kembali ke Dasbor"},
-
     # ------------------------------------------------------------------ label status
     "severity.critical": {"en": "Critical", "id": "Kritis"},
     "severity.high": {"en": "High", "id": "Tinggi"},
     "severity.medium": {"en": "Medium", "id": "Sedang"},
     "severity.low": {"en": "Low", "id": "Rendah"},
     "severity.info": {"en": "Info", "id": "Info"},
-
     "check_status.pass": {"en": "Pass", "id": "Lulus"},
     "check_status.warn": {"en": "Warning", "id": "Peringatan"},
     "check_status.fail": {"en": "Fail", "id": "Gagal"},
     "check_status.info": {"en": "Info", "id": "Info"},
     "check_status.error": {"en": "Error", "id": "Error"},
-
     "scan_status.queued": {"en": "Queued", "id": "Antre"},
     "scan_status.running": {"en": "Running", "id": "Berjalan"},
     "scan_status.done": {"en": "Completed", "id": "Selesai"},
     "scan_status.failed": {"en": "Failed", "id": "Gagal"},
-
     "finding_status.open": {"en": "Open", "id": "Terbuka"},
     "finding_status.confirmed": {"en": "Confirmed", "id": "Terkonfirmasi"},
     "finding_status.false_positive": {"en": "False positive", "id": "Positif palsu"},
     "finding_status.fixed": {"en": "Fixed", "id": "Sudah diperbaiki"},
-
     "confidence.high": {"en": "High confidence", "id": "Yakin tinggi"},
     "confidence.medium": {"en": "Medium confidence", "id": "Yakin sedang"},
     "confidence.low": {"en": "Low confidence", "id": "Yakin rendah"},
-
     "grade.A": {"en": "Excellent", "id": "Sangat Baik"},
     "grade.B": {"en": "Good", "id": "Baik"},
     "grade.C": {"en": "Fair", "id": "Cukup"},
     "grade.D": {"en": "Poor", "id": "Kurang"},
     "grade.E": {"en": "Bad", "id": "Buruk"},
     "grade.F": {"en": "Very Bad", "id": "Sangat Buruk"},
-
     "category.recon": {"en": "Recon", "id": "Recon Dasar"},
     "category.headers": {"en": "Headers & Cookies", "id": "Header & Cookie"},
     "category.exposure": {"en": "Data Exposure", "id": "Paparan Data"},

@@ -35,11 +35,16 @@ def tls_certificate(ctx: CheckContext) -> CheckOutcome:
                 proto = tls.version() or ""
     except Exception as exc:
         ctx.finding(
-            "unreachable", "high", params={"host": ctx.host, "port": port, "error": str(exc)},
+            "unreachable",
+            "high",
+            params={"host": ctx.host, "port": port, "error": str(exc)},
             confidence="high",
         )
         return ctx.outcome(
-            "fail", 0, "check_summary.tls_error", {"error": str(exc)},
+            "fail",
+            0,
+            "check_summary.tls_error",
+            {"error": str(exc)},
             {"host": ctx.host, "port": port, "error": str(exc)},
         )
 
@@ -72,33 +77,41 @@ def tls_certificate(ctx: CheckContext) -> CheckOutcome:
         cert_info["days_left"] = days_left
         if days_left < 0:
             ctx.finding(
-                "expired", "high", params={"days": abs(days_left)},
-                evidence=f"not_after={cert_info['not_after']}", confidence="high",
+                "expired",
+                "high",
+                params={"days": abs(days_left)},
+                evidence=f"not_after={cert_info['not_after']}",
+                confidence="high",
             )
             return ctx.outcome("fail", 10, "check_summary.tls_expired", {}, cert_info)
         if days_left < 14:
             ctx.finding(
-                "expiring", "medium", params={"days": days_left},
-                evidence=f"not_after={cert_info['not_after']}", confidence="high",
+                "expiring",
+                "medium",
+                params={"days": days_left},
+                evidence=f"not_after={cert_info['not_after']}",
+                confidence="high",
             )
             return ctx.outcome("warn", 55, "check_summary.tls_expiring", {"days": days_left}, cert_info)
         if days_left < 30:
             return ctx.outcome("warn", 75, "check_summary.tls_expiring", {"days": days_left}, cert_info)
 
     sans = {s.lower() for s in cert_info.get("san", [])}
-    host_ok = ctx.host in sans or any(
-        s.startswith("*.") and ctx.host.endswith(s[1:]) for s in sans
-    )
+    host_ok = ctx.host in sans or any(s.startswith("*.") and ctx.host.endswith(s[1:]) for s in sans)
     if sans and not host_ok:
         ctx.finding(
-            "hostname", "medium",
+            "hostname",
+            "medium",
             params={"host": ctx.host, "sans": ", ".join(sorted(sans)[:5])},
             confidence="medium",
         )
         return ctx.outcome("warn", 60, "check_summary.tls_hostname", {}, cert_info)
     return ctx.outcome(
-        "pass", 100, "check_summary.tls_valid",
-        {"days": cert_info.get("days_left", "?"), "proto": proto}, cert_info,
+        "pass",
+        100,
+        "check_summary.tls_valid",
+        {"days": cert_info.get("days_left", "?"), "proto": proto},
+        cert_info,
     )
 
 
@@ -126,7 +139,9 @@ def dns_records(ctx: CheckContext) -> CheckOutcome:
             records[rtype] = []
             if rtype == "A":
                 details["a_error"] = type(exc).__name__
-    records["A"] = list(dict.fromkeys(records.get("A", []) + resolve_ips(ctx.host))) if not records.get("A") else records["A"]
+    records["A"] = (
+        list(dict.fromkeys(records.get("A", []) + resolve_ips(ctx.host))) if not records.get("A") else records["A"]
+    )
     details["records"] = records
 
     spf = [v for v in records.get("TXT", []) if "v=spf1" in v.lower()]
@@ -138,7 +153,9 @@ def dns_records(ctx: CheckContext) -> CheckOutcome:
         ctx.finding("no_spf", "low", confidence="medium")
     score = 100 if spf else 80
     return ctx.outcome(
-        "pass" if spf else "info", score, "check_summary.dns_summary",
+        "pass" if spf else "info",
+        score,
+        "check_summary.dns_summary",
         {"a": len(records.get("A", [])), "ns": len(records.get("NS", [])), "mx": len(records.get("MX", []))},
         details,
     )
@@ -221,12 +238,32 @@ def open_ports(ctx: CheckContext) -> CheckOutcome:
     expected = {80, 443, ctx.port or (443 if ctx.scheme == "https" else 80)}
     risky_ports = [p for p in open_ports_found if p not in expected]
     risky_known = {
-        21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 3306: "MySQL",
-        5432: "PostgreSQL", 6379: "Redis", 27017: "MongoDB", 11211: "Memcached",
-        3389: "RDP", 5900: "VNC", 2375: "Docker API (tanpa TLS)", 9200: "Elasticsearch",
-        445: "SMB", 1433: "MSSQL", 1521: "Oracle", 2049: "NFS", 110: "POP3",
-        143: "IMAP", 53: "DNS", 3000: "Dev server", 8000: "HTTP alternatif", 8080: "HTTP alternatif",
-        8443: "HTTPS alternatif", 993: "IMAPS", 995: "POP3S",
+        21: "FTP",
+        22: "SSH",
+        23: "Telnet",
+        25: "SMTP",
+        3306: "MySQL",
+        5432: "PostgreSQL",
+        6379: "Redis",
+        27017: "MongoDB",
+        11211: "Memcached",
+        3389: "RDP",
+        5900: "VNC",
+        2375: "Docker API (tanpa TLS)",
+        9200: "Elasticsearch",
+        445: "SMB",
+        1433: "MSSQL",
+        1521: "Oracle",
+        2049: "NFS",
+        110: "POP3",
+        143: "IMAP",
+        53: "DNS",
+        3000: "Dev server",
+        8000: "HTTP alternatif",
+        8080: "HTTP alternatif",
+        8443: "HTTPS alternatif",
+        993: "IMAPS",
+        995: "POP3S",
     }
     details = {
         "host": target_host,
@@ -242,7 +279,9 @@ def open_ports(ctx: CheckContext) -> CheckOutcome:
         if port in (23, 2375, 6379, 27017, 11211, 9200, 3389, 5900):
             severity = "high"
         ctx.finding(
-            "open", severity, params={"port": port, "service": service},
+            "open",
+            severity,
+            params={"port": port, "service": service},
             evidence=f"TCP connection to {target_host}:{port} succeeded (timeout {timeout:.0f}s)",
             location=f"tcp://{target_host}:{port}",
             confidence="medium" if port not in (80, 443, 8080, 8443) else "low",
@@ -250,8 +289,11 @@ def open_ports(ctx: CheckContext) -> CheckOutcome:
     ports_text = ", ".join(map(str, open_ports_found))
     if risky_ports:
         return ctx.outcome(
-            "warn", 55, "check_summary.ports_open",
-            {"count": len(open_ports_found), "ports": ports_text}, details,
+            "warn",
+            55,
+            "check_summary.ports_open",
+            {"count": len(open_ports_found), "ports": ports_text},
+            details,
         )
     if open_ports_found:
         return ctx.outcome("pass", 95, "check_summary.ports_ok", {"ports": ports_text}, details)
@@ -269,7 +311,24 @@ def open_ports(ctx: CheckContext) -> CheckOutcome:
 def subdomain_enum(ctx: CheckContext) -> CheckOutcome:
     import dns.resolver
 
-    words = ["www", "api", "mail", "dev", "staging", "test", "admin", "portal", "cdn", "app", "beta", "vpn", "ftp", "m", "shop", "blog"]
+    words = [
+        "www",
+        "api",
+        "mail",
+        "dev",
+        "staging",
+        "test",
+        "admin",
+        "portal",
+        "cdn",
+        "app",
+        "beta",
+        "vpn",
+        "ftp",
+        "m",
+        "shop",
+        "blog",
+    ]
     if ctx.host == "" or "." not in ctx.host:
         return ctx.outcome("info", None, "check_summary.fetch_failed", {"error": "non-public host"}, {"host": ctx.host})
     domain = ctx.host[4:] if ctx.host.startswith("www.") else ctx.host
@@ -294,8 +353,11 @@ def subdomain_enum(ctx: CheckContext) -> CheckOutcome:
     details = {"domain": domain, "tested": len(words), "found": found}
     if found:
         ctx.finding(
-            "found", "info", params={"count": len(found), "domain": domain},
-            evidence=", ".join(f["subdomain"] for f in found[:12]), confidence="high",
+            "found",
+            "info",
+            params={"count": len(found), "domain": domain},
+            evidence=", ".join(f["subdomain"] for f in found[:12]),
+            confidence="high",
         )
         return ctx.outcome("info", 90, "check_summary.subdomains_found", {"count": len(found)}, details)
     return ctx.outcome("pass", 100, "check_summary.subdomains_none", {}, details)

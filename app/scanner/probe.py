@@ -48,9 +48,7 @@ class HttpProbe:
     def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
         with self.lock:
             if self.count >= self.max_requests:
-                raise ProbeLimitExceeded(
-                    f"Batas {self.max_requests} request per pemindaian tercapai"
-                )
+                raise ProbeLimitExceeded(f"Batas {self.max_requests} request per pemindaian tercapai")
             self.count += 1
         kwargs.setdefault("timeout", self.timeout)
         kwargs.setdefault("verify", self.verify)

@@ -85,6 +85,25 @@
   </div>
 </div>
 
+<div class="mt-5 grid gap-5 xl:grid-cols-2">
+  <div class="card rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.heatmap_title") }}</h2>
+    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.heatmap_sub") }}</p>
+    <div class="mt-4 h-56" id="heatmapWrap">
+      {% if chart_data.heatmap.scans %}
+      <canvas id="heatmapChart"></canvas>
+      {% else %}
+      <div class="grid h-full place-items-center text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.heatmap_empty") }}</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("dashboard.per_site_title") }}</h2>
+    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t("dashboard.per_site_sub") }}</p>
+    <div class="mt-4 h-56"><canvas id="perSiteChart"></canvas></div>
+  </div>
+</div>
+
 <!-- Website paling berisiko & scan terbaru -->
 <div class="mt-5 grid gap-5 xl:grid-cols-2">
   <div class="card rounded-2xl p-5">
@@ -236,6 +255,66 @@
       scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } } }
     }
   });
+
+  // Heatmap temuan — dirender sebagai batang bertumpuk per scan (tanpa plugin eksternal)
+  (function () {
+    const heat = chartData.heatmap;
+    const el = document.getElementById('heatmapChart');
+    if (!el || !heat || !heat.scans.length) return;
+    const palette = ['#fde68a', '#fdba74', '#fb923c', '#ef4444', '#b91c1c'];
+    const datasets = heat.categories.map((cat, ci) => ({
+      label: cat,
+      data: heat.scans.map(scan => scan.values[ci] || 0),
+      backgroundColor: palette[ci % palette.length],
+      borderRadius: 4,
+      barThickness: 22,
+    }));
+    new Chart(el, {
+      type: 'bar',
+      data: { labels: heat.scans.map(s => '#' + s.id), datasets: datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 9, font: { size: 9 } } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.parsed.y}` } }
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, beginAtZero: true, grid: { color: gridColor }, ticks: { precision: 0 } }
+        }
+      }
+    });
+  })();
+
+  // Tren skor per website (multi-garis)
+  (function () {
+    const series = chartData.perSite || [];
+    const el = document.getElementById('perSiteChart');
+    if (!el) return;
+    const palette = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+    const datasets = series.map((site, i) => ({
+      label: site.name,
+      data: site.points.map(p => p.score),
+      borderColor: palette[i % palette.length],
+      backgroundColor: palette[i % palette.length],
+      tension: .35,
+      pointRadius: 2.5,
+      borderWidth: 2,
+      spanGaps: true,
+    }));
+    new Chart(el, {
+      type: 'line',
+      data: {
+        labels: series.reduce((max, s) => Math.max(max, s.points.length), 0) ? Array.from({ length: Math.max(...series.map(s => s.points.length)) }, (_, i) => `#${i + 1}`) : [],
+        datasets: datasets,
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { stepSize: 25 } } }
+      }
+    });
+  })();
 
   // Radar kategori
   new Chart(document.getElementById('categoryChart'), {

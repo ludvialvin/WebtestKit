@@ -71,7 +71,9 @@ def scan_report_markdown(scan: dict[str, Any]) -> str:
         sev = SEVERITY_META.get(f.get("severity"), {}).get("label", f.get("severity"))
         lines.append(f"### {idx}. {f.get('title')} — {sev}")
         lines.append("")
-        lines.append(f"- **{t('report.category')}:** {t(CATEGORY_META.get(f.get('category'), {}).get('label_key', ''))}")
+        lines.append(
+            f"- **{t('report.category')}:** {t(CATEGORY_META.get(f.get('category'), {}).get('label_key', ''))}"
+        )
         lines.append(f"- **{t('report.check')}:** {f.get('check_id')}")
         lines.append(f"- **{t('report.confidence')}:** {f.get('confidence')}")
         lines.append(f"- **{t('report.location')}:** {f.get('location') or '-'}")

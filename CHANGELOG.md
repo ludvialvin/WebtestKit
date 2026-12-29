@@ -4,6 +4,62 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [3.0.0] — 2026-12-30
+
+Rilis besar yang menuntaskan seluruh backlog TODO.md: fitur inti, 14 pemeriksaan
+keamanan tambahan, peningkatan UI/UX, dan tooling operasional.
+
+### Ditambahkan — fitur inti
+- **Multi-user & peran**: admin (akses penuh), auditor (scan + edit), viewer (hanya-baca),
+  dengan decorator `permission_required`. Manajemen pengguna di `/users`.
+- **Audit log** aktivitas pengguna (`audit_log`) dengan halaman `/users/audit`.
+- **Penjadwalan scan otomatis** (`schedules` + thread scheduler) frekuensi hourly/daily/weekly,
+  UI di halaman Config, scan bertanda `trigger='schedule'`.
+- **Notifikasi** saat scan selesai: email (SMTP), Slack, Discord, webhook generik, ambang
+  keparahan per kanal, tombol uji, pengiriman async di thread.
+- **Perbandingan antar scan** (`/scans/<id>/compare`): temuan baru, tetap, membaik (fixed).
+
+### Ditambahkan — 14 pemeriksaan keamanan baru (total 35)
+- DNS: CAA, DNSSEC, zone transfer (AXFR), subdomain takeover (dangling CNAME).
+- Web: JWT inspection (alg none, tanpa exp), WAF/CDN detection, sitemap crawl, cache policy,
+  host header injection, GraphQL introspection, open storage bucket, clickjacking.
+- CVE: pencocokan versi komponen terhadap basis data lokal (`data/cve_db.json`).
+- Basic auth hardening (deteksi Basic Auth via HTTP, halaman login bocor detail).
+- Semua check baru memiliki kunci terjemahan English/Indonesia (~750 kunci total).
+
+### Ditambahkan — UI/UX
+- **Ekspor temuan CSV & JSON** mengikuti filter aktif.
+- **Papan kanban temuan** drag & drop di `/findings/kanban`.
+- **Pin/bookmark website** di daftar website.
+- **Papan monitor langsung** semua scan berjalan (`/monitor`, `/api/monitor`).
+- Grafik tambahan: **heatmap temuan** (batang bertumpuk per kategori) dan **tren skor per website**.
+- **Syntax highlighting** JSON dan bukti HTTP di halaman detail scan.
+
+### Ditambahkan — teknis & operasional
+- **Antrean scan dengan prioritas** dan batas konkurensi global (`SCAN_MAX_CONCURRENCY`)
+  pada `ScanRunner` (dispatcher heap + worker).
+- **Migrasi skema berversi** (`schema_migrations`, `app/migrations.py`).
+- **CLI headless**: `python -m app.cli scan <url>` dan `migrate`.
+- **REST API v1** (`/api/v1`) dengan kunci API per pengguna, hash SHA-256, batas 60 req/menit.
+- **Dukungan PostgreSQL** opsional lewat `DATABASE_URL` (`app/db_compat.py`).
+- **Backup & restore** database lewat UI (`VACUUM INTO`) + **kebijakan retensi data**.
+- **Docker & docker-compose** (non-root, healthcheck) + contoh reverse proxy TLS Caddy.
+- **Build Tailwind terkompilasi** (`app/static/css/tailwind.css`) menggantikan Play CDN,
+  dengan fallback otomatis ke CDN bila build belum ada.
+- **Linting & format**: `pyproject.toml` (ruff), `.pre-commit-config.yaml`,
+  GitHub Actions CI (ruff check, ruff format, pytest).
+- **Uji aksesibilitas** (`scripts/audit_a11y.py`) — 0 isu setelah perbaikan aria-label,
+  kontras, dan label form.
+- **Uji beban ringan** dan **14 tes berbasis fixture** (MockProbe) untuk modul check.
+- Total tes: **77** (dari 48).
+
+### Diperbaiki
+- Tombol scan di daftar website dan select status di temuan kini punya nama aksesibel (ARIA).
+- Kontras teks rendah pada label "default", kategori check, dan status check diperbaiki.
+- Script Chart.js sempat hilang saat beralih ke Tailwind terkompilasi — dikembalikan.
+- Grafik heatmap memakai tipe `matrix` yang memerlukan plugin eksternal — diganti batang
+  bertumpuk tanpa dependensi tambahan.
+
 ## [2.1.0] — 2026-12-28
 
 Rilis **multi-bahasa**: antarmuka dan hasil pemindaian kini tersedia dalam

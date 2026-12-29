@@ -45,7 +45,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Verify that the target URL is correct or that the page is intentionally restricted.",
         "id": "Verifikasi apakah URL target sudah benar atau halaman memang dibatasi.",
     },
-
     "check.https_enforcement.name": {"en": "HTTPS Enforcement", "id": "Pemaksaan HTTPS"},
     "check.https_enforcement.description": {
         "en": "Checks whether HTTP redirects to HTTPS and does not serve unencrypted content.",
@@ -75,13 +74,11 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Add a permanent 301 redirect from HTTP to HTTPS.",
         "id": "Tambahkan redirect 301 permanen dari HTTP ke HTTPS.",
     },
-
     "check.tech_fingerprint.name": {"en": "Technology Fingerprint", "id": "Fingerprint Teknologi"},
     "check.tech_fingerprint.description": {
         "en": "Identifies servers, frameworks, and libraries detected from headers and HTML.",
         "id": "Mengidentifikasi server, kerangka kerja, dan pustaka yang terdeteksi dari header dan HTML.",
     },
-
     "check.robots_security_txt.name": {"en": "robots.txt & security.txt", "id": "robots.txt & security.txt"},
     "check.robots_security_txt.description": {
         "en": "Fetches robots.txt and security.txt and flags sensitive paths exposed in robots.txt.",
@@ -111,7 +108,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Add /.well-known/security.txt according to RFC 9116.",
         "id": "Tambahkan /.well-known/security.txt sesuai RFC 9116.",
     },
-
     # ============================================================== headers
     "check.security_headers.name": {"en": "HTTP Security Headers", "id": "Header Keamanan HTTP"},
     "check.security_headers.description": {
@@ -126,7 +122,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "The response from {url} does not include the {header} header. {why}",
         "id": "Respons {url} tidak memuat header {header}. {why}",
     },
-
     "check.cookie_security.name": {"en": "Cookie Security Attributes", "id": "Atribut Keamanan Cookie"},
     "check.cookie_security.description": {
         "en": "Checks the Secure, HttpOnly, and SameSite attributes of cookies set by the server.",
@@ -168,7 +163,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Set SameSite=Lax or Strict.",
         "id": "Atur SameSite=Lax atau Strict.",
     },
-
     "check.cors_policy.name": {"en": "CORS Policy", "id": "Kebijakan CORS"},
     "check.cors_policy.description": {
         "en": "Tests whether the server reflects arbitrary Origins or allows cross-origin credentials.",
@@ -222,7 +216,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Use an explicit origin allowlist.",
         "id": "Gunakan allowlist origin eksplisit.",
     },
-
     "check.http_methods.name": {"en": "HTTP Methods & Options", "id": "Metode HTTP & Opsi"},
     "check.http_methods.description": {
         "en": "Inspects HTTP methods offered by OPTIONS and flags risky enabled methods.",
@@ -249,7 +242,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Restrict risky methods to endpoints that require authentication.",
         "id": "Batasi metode berisiko hanya pada endpoint yang memerlukan autentikasi.",
     },
-
     "check.mixed_content.name": {"en": "Mixed Content", "id": "Konten Campuran (Mixed Content)"},
     "check.mixed_content.description": {
         "en": "Detects HTTP resources loaded by an HTTPS page.",
@@ -267,7 +259,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Switch all resource URLs to HTTPS.",
         "id": "Ganti seluruh URL aset ke HTTPS.",
     },
-
     # ============================================================== exposure
     "check.sensitive_files.name": {"en": "Exposed Sensitive Files", "id": "File Sensitif Terbuka"},
     "check.sensitive_files.description": {
@@ -286,7 +277,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Remove the file from the web root or block access at the server configuration.",
         "id": "Hapus file dari root web atau blokir akses lewat konfigurasi server.",
     },
-
     "check.directory_listing.name": {"en": "Directory Listing", "id": "Directory Listing"},
     "check.directory_listing.description": {
         "en": "Detects common directories that show an index (autoindex) or an admin login page.",
@@ -316,7 +306,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Make sure admin panels are protected by strong authentication, MFA, and IP restrictions.",
         "id": "Pastikan panel admin dilindungi autentikasi kuat, MFA, dan pembatasan IP.",
     },
-
     "check.sensitive_error_pages.name": {
         "en": "Error Pages & Stack Traces",
         "id": "Error Page & Stack Trace",
@@ -337,7 +326,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Disable debug mode and show generic error pages in production.",
         "id": "Matikan mode debug dan tampilkan halaman error generik di produksi.",
     },
-
     # ============================================================== web
     "check.xss_reflected.name": {"en": "Reflected XSS Test", "id": "Uji XSS Reflected"},
     "check.xss_reflected.description": {
@@ -365,7 +353,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Encode output and use a Content-Security-Policy.",
         "id": "Encode output dan gunakan Content-Security-Policy.",
     },
-
     "check.sqli_error_based.name": {
         "en": "SQL Injection Test (Error-based)",
         "id": "Uji SQL Injection (Error-based)",
@@ -386,7 +373,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Use parameterised queries/prepared statements and disable SQL error messages in production.",
         "id": "Gunakan parameterized query/prepared statement dan matikan pesan error SQL di produksi.",
     },
-
     "check.open_redirect.name": {"en": "Open Redirect", "id": "Open Redirect"},
     "check.open_redirect.description": {
         "en": "Tests common redirect parameters and checks whether the server redirects to an external domain.",
@@ -401,7 +387,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Validate redirect targets against an allowlist or use relative paths.",
         "id": "Validasi tujuan redirect terhadap allowlist atau gunakan relatif path.",
     },
-
     "check.csrf_protection.name": {"en": "CSRF Protection on Forms", "id": "Proteksi CSRF pada Form"},
     "check.csrf_protection.description": {
         "en": "Checks whether state-changing forms include an anti-CSRF token.",
@@ -419,7 +404,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Add a server-validated CSRF token and set the cookie SameSite attribute.",
         "id": "Tambahkan token CSRF yang divalidasi server dan atur cookie SameSite.",
     },
-
     # ============================================================== infra
     "check.tls_certificate.name": {"en": "TLS Certificate", "id": "Sertifikat TLS"},
     "check.tls_certificate.description": {
@@ -468,7 +452,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Issue a certificate that covers the target hostname.",
         "id": "Terbitkan sertifikat yang mencakup hostname target.",
     },
-
     "check.dns_records.name": {"en": "DNS Records", "id": "Pemeriksaan DNS"},
     "check.dns_records.description": {
         "en": "Fetches A/AAAA, NS, and MX records to map the domain infrastructure.",
@@ -495,7 +478,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Add an SPF TXT record that restricts legitimate senders.",
         "id": "Tambahkan record TXT SPF yang membatasi pengirim email sah.",
     },
-
     "check.email_dmarc.name": {"en": "DMARC", "id": "DMARC"},
     "check.email_dmarc.description": {
         "en": "Checks for a DMARC record at _dmarc.<domain>.",
@@ -510,7 +492,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Add a TXT record at _dmarc with a p=quarantine or p=reject policy.",
         "id": "Tambahkan TXT record _dmarc dengan kebijakan p=quarantine atau p=reject.",
     },
-
     # ============================================================== network
     "check.open_ports.name": {"en": "Open Port Scan", "id": "Pemindaian Port Terbuka"},
     "check.open_ports.description": {
@@ -529,7 +510,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Restrict access to port {port} via firewall/security group, or close it if unnecessary.",
         "id": "Batasi akses port {port} lewat firewall/security group atau tutup bila tidak diperlukan.",
     },
-
     "check.subdomain_enum.name": {"en": "Subdomain Enumeration (DNS)", "id": "Enumerasi Subdomain (DNS)"},
     "check.subdomain_enum.description": {
         "en": "Resolves common subdomains via public DNS to find extra attack surface.",
@@ -544,7 +524,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "en": "Make sure every subdomain is inventoried and follows the same security baseline.",
         "id": "Pastikan seluruh subdomain terinventarisasi dan mengikuti standar keamanan yang sama.",
     },
-
     # ---------------------------------------------------------------- ringkasan
     "check_summary.fetch_failed": {
         "en": "Request failed: {error}",
@@ -713,7 +692,6 @@ CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "id": "Dilewati: {reason}",
     },
     "check_summary.failed": {"en": "Check failed: {error}", "id": "Check gagal: {error}"},
-
     # ---------------------------------------------------------------- laporan
     "report.title": {"en": "Pentest Report", "id": "Laporan Pentest"},
     "report.security_title": {"en": "Security Assessment Report", "id": "Laporan Pemindaian Keamanan"},

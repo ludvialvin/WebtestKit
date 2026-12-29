@@ -43,9 +43,7 @@ def http_reachability(ctx: CheckContext) -> CheckOutcome:
             evidence=f"GET {ctx.url} -> {err}",
             confidence="high",
         )
-        return ctx.outcome(
-            "fail", 0, "check_summary.unreachable", {"error": err}, {"url": ctx.url, "error": err}
-        )
+        return ctx.outcome("fail", 0, "check_summary.unreachable", {"error": err}, {"url": ctx.url, "error": err})
 
     from .http_utils import get_soup
 
@@ -83,8 +81,11 @@ def http_reachability(ctx: CheckContext) -> CheckOutcome:
         )
         return ctx.outcome("warn", 60, "check_summary.http_status", {"status": status}, details)
     return ctx.outcome(
-        "pass", 100, "check_summary.http_ok",
-        {"status": status, "ms": ctx.prefetch_ms}, details,
+        "pass",
+        100,
+        "check_summary.http_ok",
+        {"status": status, "ms": ctx.prefetch_ms},
+        details,
     )
 
 
@@ -118,9 +119,7 @@ def https_enforcement(ctx: CheckContext) -> CheckOutcome:
     if resp.url.lower().startswith("https://"):
         return ctx.outcome("pass", 100, "check_summary.https_redirect", {}, details)
     if resp.status_code in (400, 403, 404, 426):
-        return ctx.outcome(
-            "pass", 95, "check_summary.http_rejects", {"status": resp.status_code}, details
-        )
+        return ctx.outcome("pass", 95, "check_summary.http_rejects", {"status": resp.status_code}, details)
     ctx.finding(
         "no_redirect",
         "medium",
@@ -178,7 +177,11 @@ def robots_security_txt(ctx: CheckContext) -> CheckOutcome:
 
     robots, robots_err = safe_request(ctx, "GET", ctx.base + "/robots.txt")
     robots_body = ""
-    if robots is not None and robots.status_code == 200 and "html" not in robots.headers.get("Content-Type", "").lower():
+    if (
+        robots is not None
+        and robots.status_code == 200
+        and "html" not in robots.headers.get("Content-Type", "").lower()
+    ):
         robots_body = robots.text[:20000]
         details["robots"] = {
             "status": robots.status_code,
@@ -192,7 +195,11 @@ def robots_security_txt(ctx: CheckContext) -> CheckOutcome:
         ]
         details["disallow_count"] = len(disallows)
         details["disallow_sample"] = disallows[:15]
-        suspicious = [p for p in disallows if any(k in p.lower() for k in ("admin", "backup", "config", "private", "db", "sql", "secret"))]
+        suspicious = [
+            p
+            for p in disallows
+            if any(k in p.lower() for k in ("admin", "backup", "config", "private", "db", "sql", "secret"))
+        ]
         if suspicious:
             ctx.finding(
                 "sensitive_paths",
@@ -211,7 +218,11 @@ def robots_security_txt(ctx: CheckContext) -> CheckOutcome:
     if sec is not None and sec.status_code == 200 and "BEGIN" not in sec.text[:100]:
         details["security_txt"] = {"status": 200, "present": True, "preview": text_excerpt(sec.text, 300)}
     else:
-        details["security_txt"] = {"present": False, "status": sec.status_code if sec is not None else None, "error": sec_err}
+        details["security_txt"] = {
+            "present": False,
+            "status": sec.status_code if sec is not None else None,
+            "error": sec_err,
+        }
 
     if not details.get("security_txt", {}).get("present"):
         ctx.finding("no_security_txt", "info", confidence="low")

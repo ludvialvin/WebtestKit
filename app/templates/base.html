@@ -21,27 +21,14 @@
       window.__AEGIRA_THEME__ = stored;
     })();
   </script>
-  <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}?v={{ app_version }}">
   <script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+  {% if use_tailwind_cdn %}
+  <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#ecfeff', 100: '#cffafe', 200: '#a5f3fc', 300: '#67e8f9',
-              400: '#22d3ee', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1',
-            },
-          },
-        }
-      }
-    }
+    tailwind.config = { darkMode: 'class' };
   </script>
+  {% endif %}
   <style>
     :root { color-scheme: light; }
     html.dark { color-scheme: dark; }
@@ -72,6 +59,18 @@
     details > summary { list-style: none; cursor: pointer; }
     details > summary::-webkit-details-marker { display: none; }
     .prose-evidence { white-space: pre-wrap; word-break: break-word; }
+    /* Syntax highlighting (JSON & bukti HTTP) */
+    .tk-key { color: #0369a1; font-weight: 600; }
+    .tk-string { color: #047857; }
+    .tk-number { color: #b45309; }
+    .tk-boolean { color: #7c3aed; }
+    .tk-null { color: #64748b; }
+    .tk-punct { color: #64748b; }
+    html.dark .tk-key { color: #7dd3fc; }
+    html.dark .tk-string { color: #6ee7b7; }
+    html.dark .tk-number { color: #fcd34d; }
+    html.dark .tk-boolean { color: #c4b5fd; }
+    html.dark .tk-null, html.dark .tk-punct { color: #94a3b8; }
     .theme-enter { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
   </style>
   {% block head %}{% endblock %}
@@ -92,7 +91,8 @@
         ('dashboard', t('nav.dashboard'), 'main.dashboard', 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z'),
         ('websites', t('nav.websites'), 'main.websites', 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 0c2.5 2.7 4 6.2 4 10s-1.5 7.3-4 10m0-20C9.5 4.7 8 8.2 8 12s1.5 7.3 4 10M2 12h20'),
         ('findings', t('nav.findings'), 'main.findings', 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z'),
-        ('checks', t('nav.checks'), 'main.checks_view', 'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11')
+        ('checks', t('nav.checks'), 'main.checks_view', 'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11'),
+        ('monitor', t('monitor.nav'), 'main.monitor', 'M2 12h4l3-8 5 16 3-8h5')
       ] %}
       {% for key, label, endpoint, icon in items %}
       <a href="{{ url_for(endpoint) }}"
@@ -110,6 +110,14 @@
         <svg class="shrink-0" style="width:18px;height:18px" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.14.6.63 1.05 1.24 1.14H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
         <span>{{ t("nav.settings") }}</span>
       </a>
+      {% if can('manage_users') %}
+      <a href="{{ url_for('users.index') }}"
+         class="flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition
+                {{ 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' if active_page == 'users' else 'border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100' }}">
+        <svg class="shrink-0" style="width:18px;height:18px" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2m13-13a4 4 0 11-8 0 4 4 0 018 0zm7 10v2m-3-3h6"/></svg>
+        <span>{{ t("nav.users") }}</span>
+      </a>
+      {% endif %}
     </nav>
     <div class="border-t border-slate-200 p-3 dark:border-slate-800">
       <div class="rounded-lg bg-slate-100/80 px-3 py-2.5 dark:bg-slate-800/50">

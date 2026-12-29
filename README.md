@@ -96,16 +96,16 @@ Ikon diturunkan otomatis dari logo SVG agar konsisten di semua ukuran:
 - Daftar port yang dipindai dan path tambahan untuk uji file sensitif.
 - Pemilihan check per kategori (pilih semua / kosongkan), dengan bobot tiap check.
 
-### Pemeriksaan (21 check, 6 kategori)
+### Pemeriksaan (35 check, 6 kategori)
 
 | Kategori | Check |
 | --- | --- |
-| **recon** | Konektivitas & respons HTTP, pemaksaan HTTPS, fingerprint teknologi, robots.txt & security.txt |
-| **headers** | Header keamanan (HSTS/CSP/X-Frame-Options/nosniff/Referrer-Policy/Permissions-Policy), atribut cookie, kebijakan CORS, metode HTTP, mixed content |
-| **exposure** | File sensitif terbuka (`.env`, `.git/HEAD`, `phpinfo.php`, `id_rsa`, dump SQL, …), directory listing, error page & stack trace |
-| **web** | XSS reflected, SQL injection error-based, open redirect, proteksi CSRF pada form |
-| **infra** | Sertifikat TLS (kedaluwarsa/SAN), record DNS, SPF, DMARC |
-| **network** | Pemindaian port terbuka (multi-thread), enumerasi subdomain |
+| **recon** | Konektivitas & respons HTTP, pemaksaan HTTPS, fingerprint teknologi, robots.txt & security.txt, WAF/CDN detection, sitemap & tautan internal |
+| **headers** | Header keamanan, atribut cookie, kebijakan CORS, metode HTTP, mixed content, cache policy, host header injection, clickjacking |
+| **exposure** | File sensitif, directory listing, error page & stack trace, file sensitif, bucket penyimpanan terbuka, komponen rentan (CVE lokal) |
+| **web** | XSS reflected, SQLi error-based, open redirect, CSRF, JWT, GraphQL introspection, basic auth hardening |
+| **infra** | Sertifikat TLS, record DNS, SPF, DMARC, CAA, DNSSEC, zone transfer (AXFR) |
+| **network** | Port terbuka multi-thread, enumerasi subdomain, subdomain takeover (CNAME) |
 
 Setiap check menghasilkan status (`pass`/`warn`/`fail`/`info`/`error`), skor, ringkasan, dan detail JSON.
 Skor akhir 0–100 dihitung berbobot dan dipetakan ke grade A–F.
@@ -114,6 +114,30 @@ Skor akhir 0–100 dihitung berbobot dan dipetakan ke grade A–F.
 - Halaman temuan global dengan filter tingkat, status, website, dan opsi "hanya scan terakhir".
 - Setiap temuan menampilkan deskripsi, bukti, rekomendasi, dan lokasi.
 - Status temuan dapat diubah: terbuka, terkonfirmasi, positif palsu, sudah diperbaiki.
+
+### Penjadwalan, notifikasi & perbandingan
+- **Penjadwalan scan otomatis** (tiap jam / harian / mingguan) lewat scheduler di thread latar;
+  jadwal diatur di halaman Config website. Scan terjadwal ditandai `trigger='schedule'`.
+- **Notifikasi** saat scan selesai: email (SMTP), webhook Slack, Discord, atau webhook generik.
+  Ambang keparahan per kanal (default `critical`), ada tombol "Send test".
+- **Perbandingan antar scan** (`/scans/<id>/compare`): temuan baru, tetap ada, dan membaik
+  (fixed). Positif palsu tidak dihitung.
+
+### Multi-user, audit & operasional
+- **Peran**: admin (akses penuh), auditor (scan + edit), viewer (hanya-baca). Pengelolaan akun di `/users`.
+- **Audit log** aktivitas pengguna (`/users/audit`).
+- **API Keys** untuk REST API (`/users/api-keys`), batas 60 permintaan/menit per kunci.
+- **Backup & restore** database lewat UI + **kebijakan retensi** sederhana (`/users/backup`).
+- **CLI headless**: `python -m app.cli scan <url>` (opsi `--checks`, `--lang`, `--output`).
+- **REST API v1** (`/api/v1`) dengan header `X-API-Key`.
+
+### UI lanjutan
+- Ekspor temuan **CSV/JSON** mengikuti filter aktif.
+- **Papan kanban temuan** (drag & drop status) di `/findings/kanban`.
+- **Bookmark website** (pin) di daftar website.
+- **Papan monitor langsung** semua scan berjalan di `/monitor`.
+- Grafik tambahan: **heatmap temuan** (kategori × scan) dan **tren skor per website**.
+- **Syntax highlighting** JSON/bukti di halaman detail scan.
 
 ### Keamanan aplikasi
 - Login admin (password di-hash dengan Werkzeug PBKDF2).
@@ -196,6 +220,81 @@ Saat pertama dijalankan, aplikasi otomatis membuat database, skema, dan akun adm
 Anda dapat menyesuaikan kredensial awal lewat variabel lingkungan `ADMIN_USERNAME`,
 `ADMIN_PASSWORD`, dan `SECRET_KEY`.
 
+## Docker
+
+```bash
+# Siapkan secret di .env atau environment
+echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
+
+docker compose up -d --build
+# Aplikasi: http://localhost:8000  (reverse proxy TLS lewat Caddy di 80/443)
+```
+
+- `Dockerfile` memakai python:3.11-slim, user non-root, healthcheck.
+- `docker-compose.yml`: service `aegira` + `caddy` (TLS otomatis, ganti domain di `deploy/Caddyfile`).
+- Data persisten di volume `aegira-data` (`/app/data`).
+
+## Headless CLI
+
+```bash
+.venv/bin/python -m app.cli scan https://example.com --checks http_reachability,security_headers --lang en --output hasil.json
+.venv/bin/python -m app.cli migrate --db data/aegira.sqlite3
+```
+
+## REST API
+
+Semua endpoint `/api/v1/*` memerlukan header `X-API-Key` (buat kunci di `/users/api-keys`).
+Contoh:
+
+```bash
+curl -H "X-API-Key: aeg_..." http://127.0.0.1:5000/api/v1/websites
+curl -X POST -H "X-API-Key: aeg_..." -H "Content-Type: application/json" \
+     -d '{"url":"https://example.com"}' http://127.0.0.1:5000/api/v1/websites
+curl -X POST -H "X-API-Key: aeg_..." http://127.0.0.1:5000/api/v1/websites/1/scan
+```
+
+Endpoint: `GET/POST /websites`, `GET /websites/<id>/scans`, `POST /websites/<id>/scan`,
+`GET /scans/<id>`, `GET /findings`, `GET /check` (health). Batas 60 req/menit per kunci.
+
+## PostgreSQL (opsional)
+
+SQLite adalah default. Untuk tim, PostgreSQL didukung lewat variabel lingkungan:
+
+```bash
+export DATABASE_URL="postgresql://user:password@host:5432/aegira"
+```
+
+Saat `DATABASE_URL` diset, lapisan `app/db_compat.py` memakai psycopg2 (placeholder `?`
+diterjemahkan ke `%s`). Skema dasar dibuat otomatis seperti SQLite. Fitur yang khusus SQLite
+(backup `VACUUM INTO`) perlu penyesuaian.
+
+## Tailwind build
+
+Template memakai CSS terkompilasi (`app/static/css/tailwind.css`) agar ringan dan tanpa CDN.
+Bila file itu belum ada, template otomatis jatuh ke Play CDN (`vendor/tailwind.js`).
+Bangun ulang setelah mengubah kelas:
+
+```bash
+bash scripts/build_tailwind.sh        # memerlukan Node.js + npx (tailwindcss@3.4.16)
+```
+
+## Pengujian
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+**77 tes** mencakup: autentikasi, multi-user & peran, CSRF, CRUD website, konfigurasi,
+skor, scan end-to-end, temuan, laporan Markdown/PDF, tema & i18n, penjadwalan, notifikasi,
+perbandingan scan, ekspor, kanban, pin, monitor, syntax highlighting, CLI, REST API + rate limit,
+backup/restore, retensi, plus tes berbasis fixture untuk modul check dan uji beban ringan.
+
+Audit aksesibilitas (Playwright):
+
+```bash
+.venv/bin/python scripts/audit_a11y.py http://127.0.0.1:5000
+```
+
 ## Data demo
 
 Untuk mencoba dashboard dengan data nyata (target lokal yang sengaja rentan):
@@ -207,55 +306,64 @@ Untuk mencoba dashboard dengan data nyata (target lokal yang sengaja rentan):
 Script ini menjalankan server target di `127.0.0.1` (hanya loopback), memindainya, lalu
 menyimpan hasilnya ke database sehingga grafik dan temuan langsung terisi.
 
-## Pengujian
-
-```bash
-.venv/bin/python -m pytest -q
-```
-
-**33 tes** mencakup: autentikasi, proteksi CSRF, CRUD website, penyimpanan konfigurasi,
-perhitungan skor, alur pemindaian background end-to-end ke target lokal yang sengaja rentan,
-deteksi temuan nyata (header hilang, `.env` terbuka, XSS, SQLi), unduh laporan Markdown & PDF,
-filter temuan, ganti password, tema terang/gelap (default mengikuti sistem), halaman Pengaturan,
-logo & favicon, serta **multi-bahasa**: default Inggris, pengalihan ke Indonesia, penolakan
-bahasa tak dikenal, kelengkapan kunci terjemahan (UI + 21 modul check), dan verifikasi bahwa
-satu scan yang sama tampil berbeda bahasa tanpa memindai ulang.
-
 ## Struktur proyek
 
 ```
 pentest/
 ├── app/
 │   ├── __init__.py          # application factory
-│   ├── auth.py              # login, CSRF, ganti password
-│   ├── constants.py         # label & warna (severity, status, kategori)
+│   ├── auth.py              # login, CSRF, peran & permission_required, audit()
+│   ├── constants.py         # label & warna (i18n key)
 │   ├── db.py                # skema SQLite & seed admin
+│   ├── db_compat.py         # adaptor PostgreSQL (DATABASE_URL)
+│   ├── migrations.py        # migrasi skema berversi (schema_migrations)
 │   ├── pdf.py               # generator laporan PDF (ReportLab)
-│   ├── theme.py             # preferensi tema (cookie, default sistem)
-│   ├── i18n/                # mesin multi-bahasa
-│   │   ├── __init__.py      # t(), resolver bahasa, render hasil scanner
-│   │   ├── catalog.py       # kunci UI (English/Indonesia)
-│   │   └── checks_catalog.py# kunci 21 modul pemeriksaan
 │   ├── report.py            # generator laporan Markdown
-│   ├── routes.py            # dashboard, websites, scan, temuan, check
-│   ├── services.py          # query statistik & detail
+│   ├── routes.py            # dashboard, websites, scan, temuan, monitor, export
+│   ├── services.py          # query statistik, detail, perbandingan scan, heatmap
+│   ├── users.py             # manajemen pengguna, audit log, API key, backup
+│   ├── scheduler.py         # scheduler scan otomatis (hourly/daily/weekly)
+│   ├── notifications.py     # notifikasi email & webhook (Slack/Discord/generic)
+│   ├── api_v1.py            # REST API v1 dengan kunci API + rate limit
+│   ├── cli.py               # CLI headless (python -m app.cli scan)
+│   ├── backup.py            # backup VACUUM INTO, restore, retensi data
+│   ├── highlight.py         # syntax highlighting JSON & bukti (filter Jinja)
+│   ├── theme.py             # preferensi tema (cookie, default sistem)
+│   ├── i18n/                # mesin multi-bahasa (~750 kunci)
 │   ├── scanner/
-│   │   ├── engine.py        # menjalankan check + ScanRunner background
+│   │   ├── engine.py        # menjalankan check + ScanRunner (antrean prioritas)
 │   │   ├── probe.py         # HttpProbe + CheckContext
 │   │   ├── http_utils.py    # helper HTTP/DNS/HTML
 │   │   ├── registry.py      # registrasi & sanitasi konfigurasi
-│   │   └── checks_*.py      # modul pemeriksaan per kategori
+│   │   ├── cve_db.py        # basis data CVE lokal + pencocok versi
+│   │   └── checks_*.py      # modul pemeriksaan (35 check, 6 kategori)
 │   ├── static/
 │   │   ├── brand/mark.svg   # logo utama
+│   │   ├── css/tailwind.css # Tailwind terkompilasi (build)
 │   │   ├── favicon.svg|ico  # favicon
-│   │   └── vendor/          # Tailwind & Chart.js (lokal, tanpa CDN)
+│   │   └── vendor/          # Chart.js & fallback Tailwind
 │   └── templates/           # Jinja2 + Tailwind
 ├── scripts/
 │   ├── seed_demo.py         # isi data demo
-│   ├── theme_migrate.py     # migrasi kelas tema gelap -> terang + dark:
-│   └── verify_ui.py         # verifikasi UI + screenshot (Playwright)
-├── tests/test_app.py
-├── data/                    # database SQLite (dibuat otomatis)
+│   ├── build_icons.py       # bangun ulang favicon/ikon dari SVG
+│   ├── build_tailwind.sh    # kompilasi CSS Tailwind
+│   ├── audit_a11y.py        # audit aksesibilitas (Playwright)
+│   ├── verify_ui.py         # verifikasi UI + screenshot
+│   └── theme_migrate.py     # migrasi kelas tema
+├── tests/
+│   ├── conftest.py          # fixture app/client bersama
+│   ├── scanner_fixtures.py  # MockProbe + FakeResponse
+│   ├── test_app.py          # tes fitur utama
+│   ├── test_checks_fixture.py # tes check berbasis fixture
+│   └── test_load.py         # uji beban ringan
+├── deploy/Caddyfile         # contoh reverse proxy TLS
+├── Dockerfile
+├── docker-compose.yml
+├── .github/workflows/ci.yml # CI: lint + format + pytest
+├── .pre-commit-config.yaml
+├── pyproject.toml           # konfigurasi ruff/pytest
+├── tailwind.config.js
+├── data/                    # database SQLite & backup (dibuat otomatis)
 ├── run.py
 ├── requirements.txt
 ├── README.md

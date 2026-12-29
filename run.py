@@ -78,6 +78,7 @@ def main() -> int:
         print("[i] Tekan Ctrl+C untuk berhenti.")
 
     if args.open_browser:
+
         def _open() -> None:
             webbrowser.open(url)
 

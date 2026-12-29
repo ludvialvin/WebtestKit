@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ t("apikeys.title") }}{% endblock %}
+{% block page_title %}{{ t("apikeys.title") }}{% endblock %}
+{% block page_subtitle %}{{ t("apikeys.subtitle") }}{% endblock %}
+{% block header_actions %}
+  <a href="{{ url_for('users.index') }}" class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">← {{ t("users.title") }}</a>
+{% endblock %}
+
+{% block content %}
+<p class="mb-4 text-xs text-slate-500 dark:text-slate-400">{{ t("apikeys.rate_limit") }}</p>
+
+{% if created_key %}
+<div class="mb-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+  <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">{{ t("apikeys.created_once") }}</p>
+  <code class="mt-2 block break-all rounded-lg bg-white p-2 font-mono text-xs text-slate-800 dark:bg-slate-950 dark:text-slate-200">{{ created_key }}</code>
+</div>
+{% endif %}
+
+<div class="card mb-5 rounded-2xl p-5">
+  <form method="post" class="flex flex-wrap items-end gap-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="min-w-[200px] flex-1">
+      <label for="name" class="mb-1 block text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("apikeys.name") }}</label>
+      <input id="name" name="name" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100" placeholder="CI pipeline">
+    </div>
+    <button class="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("apikeys.new") }}</button>
+  </form>
+</div>
+
+<div class="card overflow-hidden rounded-2xl">
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm">
+      <thead class="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900/50">
+        <tr>
+          <th class="px-4 py-3 font-medium">{{ t("apikeys.col_name") }}</th>
+          <th class="px-4 py-3 font-medium">{{ t("apikeys.owner") }}</th>
+          <th class="px-4 py-3 font-medium">{{ t("apikeys.col_created") }}</th>
+          <th class="px-4 py-3 font-medium">{{ t("apikeys.col_last_used") }}</th>
+          <th class="px-4 py-3 font-medium"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        {% for k in keys %}
+        <tr>
+          <td class="px-4 py-3 text-xs font-medium text-slate-800 dark:text-slate-200">{{ k.name }}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{{ k.owner }}</td>
+          <td class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{{ k.created_at | datetime_id }}</td>
+          <td class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">{{ k.last_used_at | datetime_id }}</td>
+          <td class="px-4 py-3 text-right">
+            <form method="post" action="{{ url_for('users.api_key_delete', key_id=k.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="rounded-md border border-red-500/40 px-2 py-1 text-[11px] text-red-700 hover:bg-red-500/10 dark:text-red-300">{{ t("apikeys.delete") }}</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">{{ t("apikeys.empty") }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

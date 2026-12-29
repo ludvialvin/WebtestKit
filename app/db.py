@@ -38,7 +38,10 @@ CREATE TABLE IF NOT EXISTS websites (
     last_scan_at TEXT,
     last_score REAL,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    schedule_enabled INTEGER NOT NULL DEFAULT 0,
+    schedule_frequency TEXT NOT NULL DEFAULT 'daily'
 );
 
 CREATE TABLE IF NOT EXISTS scans (
@@ -107,6 +110,37 @@ CREATE TABLE IF NOT EXISTS scan_logs (
     message TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    username TEXT,
+    user_id INTEGER,
+    action TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS schedules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    website_id INTEGER NOT NULL REFERENCES websites(id) ON DELETE CASCADE,
+    frequency TEXT NOT NULL DEFAULT 'daily',
+    enabled INTEGER NOT NULL DEFAULT 1,
+    last_run_at TEXT,
+    next_run_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    website_id INTEGER NOT NULL REFERENCES websites(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    target TEXT NOT NULL,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    min_severity TEXT NOT NULL DEFAULT 'critical',
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT
@@ -117,6 +151,10 @@ CREATE INDEX IF NOT EXISTS idx_check_results_scan ON check_results(scan_id);
 CREATE INDEX IF NOT EXISTS idx_findings_scan ON findings(scan_id);
 CREATE INDEX IF NOT EXISTS idx_findings_website ON findings(website_id);
 CREATE INDEX IF NOT EXISTS idx_scan_logs_scan ON scan_logs(scan_id, id);
+CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts);
+CREATE INDEX IF NOT EXISTS idx_schedules_website ON schedules(website_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_website ON notifications(website_id);
+CREATE INDEX IF NOT EXISTS idx_findings_key ON findings(website_id, check_id, title_key);
 """
 
 DEFAULT_ADMIN_USERNAME = "admin"
@@ -129,7 +167,15 @@ def utcnow() -> str:
 
 
 def connect(db_path: str | os.PathLike[str]) -> sqlite3.Connection:
-    """Buka koneksi SQLite dengan pengaturan aman untuk akses multi-thread."""
+    """Buka koneksi SQLite (default) atau PostgreSQL bila DATABASE_URL diset.
+
+    PostgreSQL didukung lewat ``DATABASE_URL=postgresql://...``; bila tidak
+    diset, koneksi SQLite dengan WAL & foreign key seperti biasa.
+    """
+    from .db_compat import connect_database, is_postgres_url
+
+    if is_postgres_url(os.environ.get("DATABASE_URL")):
+        return connect_database(db_path)  # type: ignore[return-value]
     conn = sqlite3.connect(str(db_path), timeout=30.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
@@ -166,7 +212,10 @@ def init_database(
     conn = connect(path)
     try:
         conn.executescript(SCHEMA)
-        _migrate(conn)
+        # Migrasi berversi (ringan): dijalankan setelah skema dasar dibuat.
+        from .migrations import apply_migrations
+
+        apply_migrations(conn)
         row = conn.execute("SELECT COUNT(*) AS c FROM users").fetchone()
         created = False
         username = admin_username or os.environ.get("ADMIN_USERNAME") or DEFAULT_ADMIN_USERNAME
@@ -196,6 +245,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         ("findings", "description_key", "TEXT DEFAULT ''"),
         ("findings", "recommendation_key", "TEXT DEFAULT ''"),
         ("findings", "params", "TEXT NOT NULL DEFAULT '{}'"),
+        ("websites", "pinned", "INTEGER NOT NULL DEFAULT 0"),
+        ("websites", "schedule_enabled", "INTEGER NOT NULL DEFAULT 0"),
+        ("websites", "schedule_frequency", "TEXT NOT NULL DEFAULT 'daily'"),
+        ("scans", "trigger", "TEXT NOT NULL DEFAULT 'manual'"),
     ]
     for table, column, ddl in migrations:
         existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}

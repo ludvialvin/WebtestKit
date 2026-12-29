@@ -3,7 +3,8 @@
 {% block page_title %}{{ site.name }}{% endblock %}
 {% block page_subtitle %}{{ site.url }}{% endblock %}
 {% block header_actions %}
-  <a href="{{ url_for('main.website_config', website_id=site.id) }}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-800">Config</a>
+  <a href="{{ url_for('main.website_config', website_id=site.id) }}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("common.config") }}</a>
+  <a href="{{ url_for('notifications.index', website_id=site.id) }}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-800">{{ t("notifications.title") }}</a>
   {% if active_scan %}
   <span class="inline-flex items-center gap-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-700 dark:text-cyan-300">
     <svg class="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/></svg>

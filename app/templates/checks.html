@@ -18,7 +18,7 @@
   {% for check in checks %}
   <div class="card rounded-2xl p-5">
     <div class="flex items-start justify-between gap-2">
-      <span class="rounded border px-1.5 py-0.5 text-[10px]" style="border-color: {{ category_meta[check.category].color }}55; color: {{ category_meta[check.category].color }}; background: {{ category_meta[check.category].color }}14">
+      <span class="rounded border px-1.5 py-0.5 text-[10px] text-slate-700 dark:text-slate-200" style="border-color: {{ category_meta[check.category].color }}55; background: {{ category_meta[check.category].color }}14">
         {{ category_meta[check.category].label }}
       </span>
       <span class="text-[10px] text-slate-500 dark:text-slate-600">bobot {{ check.weight }}</span>
@@ -27,7 +27,7 @@
     <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{{ t(check.description_key) }}</p>
     <div class="mt-3 flex items-center justify-between text-[10px]">
       <code class="rounded bg-slate-100 dark:bg-slate-800/70 px-1.5 py-0.5 font-mono text-slate-500 dark:text-slate-400">{{ check.id }}</code>
-      <span class="{{ 'text-emerald-400' if check.default_enabled else 'text-slate-500 dark:text-slate-400' }}">{{ t('checks.default_on') if check.default_enabled else t('checks.default_off') }}</span>
+      <span class="{{ 'text-emerald-700 dark:text-emerald-400' if check.default_enabled else 'text-slate-600 dark:text-slate-400' }}">{{ t('checks.default_on') if check.default_enabled else t('checks.default_off') }}</span>
     </div>
   </div>
   {% endfor %}

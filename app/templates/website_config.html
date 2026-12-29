@@ -55,6 +55,31 @@
     </div>
 
     <div class="card rounded-2xl p-5">
+      <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("schedule.title") }}</h2>
+      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t("schedule.hint") }}</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <label class="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/50 sm:col-span-2">
+          <input type="checkbox" name="schedule_enabled" {{ 'checked' if schedule.enabled }}
+                 class="h-4 w-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500/40 dark:border-slate-600 dark:bg-slate-900">
+          <span class="text-xs text-slate-700 dark:text-slate-300">{{ t("schedule.enable") }}</span>
+        </label>
+        <div>
+          <label for="schedule_frequency" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ t("schedule.frequency") }}</label>
+          <select id="schedule_frequency" name="schedule_frequency"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100">
+            <option value="hourly" {{ 'selected' if schedule.frequency == 'hourly' }}>{{ t("schedule.hourly") }}</option>
+            <option value="daily" {{ 'selected' if schedule.frequency == 'daily' }}>{{ t("schedule.daily") }}</option>
+            <option value="weekly" {{ 'selected' if schedule.frequency == 'weekly' }}>{{ t("schedule.weekly") }}</option>
+          </select>
+        </div>
+        <div class="text-xs text-slate-500 dark:text-slate-400">
+          <div class="flex justify-between gap-2 py-1"><span>{{ t("schedule.last_run") }}</span><span class="text-slate-700 dark:text-slate-300">{{ schedule.last_run_at | datetime_id }}</span></div>
+          <div class="flex justify-between gap-2 py-1"><span>{{ t("schedule.next_run") }}</span><span class="text-slate-700 dark:text-slate-300">{{ schedule.next_run_at | datetime_id }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ t("config.checks_title") }}</h2>

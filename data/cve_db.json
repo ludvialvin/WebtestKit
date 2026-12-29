@@ -1,0 +1,65 @@
+[
+  {
+    "component": "WordPress",
+    "pattern": "WordPress\\s*([0-9]+(?:\\.[0-9]+)*)",
+    "min": "4.0",
+    "max": "6.4.2",
+    "cve": "CVE-2024-XXXX",
+    "severity": "high",
+    "note": "WordPress core versions below 6.4.3 had multiple vulnerabilities."
+  },
+  {
+    "component": "jQuery",
+    "pattern": "jquery[-./]?([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)",
+    "min": "1.0",
+    "max": "3.5.0",
+    "cve": "CVE-2020-11022",
+    "severity": "medium",
+    "note": "jQuery < 3.5.0 has XSS issues in htmlPrefilter."
+  },
+  {
+    "component": "AngularJS",
+    "pattern": "angular(?:\\.min)?\\.js[^0-9]*([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)",
+    "min": "1.0",
+    "max": "1.8.2",
+    "cve": "CVE-2020-7676",
+    "severity": "medium",
+    "note": "AngularJS < 1.8.2 is end-of-life with known XSS."
+  },
+  {
+    "component": "Bootstrap",
+    "pattern": "bootstrap[^0-9]*([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)",
+    "min": "3.0",
+    "max": "3.4.1",
+    "cve": "CVE-2019-8331",
+    "severity": "medium",
+    "note": "Bootstrap < 4 has XSS in tooltip."
+  },
+  {
+    "component": "Apache",
+    "pattern": "Apache/([0-9]+\\.[0-9]+\\.[0-9]+)",
+    "min": "2.0",
+    "max": "2.4.50",
+    "cve": "CVE-2021-41773",
+    "severity": "high",
+    "note": "Apache HTTP Server 2.4.49/2.4.50 had path traversal."
+  },
+  {
+    "component": "Nginx",
+    "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)",
+    "min": "0.5",
+    "max": "1.20.1",
+    "cve": "CVE-2021-23017",
+    "severity": "medium",
+    "note": "Nginx before 1.20.1 had DNS resolver off-by-one."
+  },
+  {
+    "component": "PHP",
+    "pattern": "PHP/([0-9]+\\.[0-9]+\\.[0-9]+)",
+    "min": "5.0",
+    "max": "8.1.8",
+    "cve": "CVE-2019-11043",
+    "severity": "high",
+    "note": "PHP-FPM older versions had RCE with certain nginx config."
+  }
+]

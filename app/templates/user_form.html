@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ t("user_form.title") }}{% endblock %}
+{% block page_title %}{{ t("user_form.title") }}{% endblock %}
+{% block page_subtitle %}{{ t("user_form.subtitle") }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-md">
+  <a href="{{ url_for('users.index') }}" class="mb-4 inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← {{ t("users.title") }}</a>
+  {% if error %}
+  <div class="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-200">{{ error }}</div>
+  {% endif %}
+  <form method="post" class="card space-y-4 rounded-2xl p-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div>
+      <label for="username" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("user_form.username") }}</label>
+      <input id="username" name="username" value="{{ form.username }}" required minlength="3"
+             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100">
+    </div>
+    <div>
+      <label for="password" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("user_form.password") }}</label>
+      <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password"
+             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100">
+      <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ t("user_form.password_hint") }}</p>
+    </div>
+    <div>
+      <label for="role" class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ t("user_form.role") }}</label>
+      <select id="role" name="role" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100">
+        {% for role in valid_roles %}
+        {% set role_label = t("users.role_admin") if role == "admin" else (t("users.role_auditor") if role == "auditor" else t("users.role_viewer")) %}
+        <option value="{{ role }}" {{ 'selected' if form.role == role }}>{{ role_label }}</option>
+        {% endfor %}
+      </select>
+      <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ t("users.role_hint") }}</p>
+    </div>
+    <div class="flex justify-end gap-2">
+      <a href="{{ url_for('users.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">{{ t("common.cancel") }}</a>
+      <button class="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:from-sky-400 hover:to-indigo-500">{{ t("user_form.create") }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

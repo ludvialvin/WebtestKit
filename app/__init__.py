@@ -33,11 +33,35 @@ def create_app(config: dict | None = None) -> Flask:
 
     app.teardown_appcontext(db.close_db)
 
-    runner = ScanRunner(app.config["DATABASE"], db.connect)
+    runner = ScanRunner(
+        app.config["DATABASE"],
+        db.connect,
+        max_concurrency=app.config.get("SCAN_MAX_CONCURRENCY", 4),
+    )
     app.extensions["scan_runner"] = runner
+
+    # Scheduler pemindaian otomatis (aktif kecuali dinonaktifkan, mis. saat tes).
+    from .scheduler import Scheduler
+
+    scheduler = Scheduler(
+        app.config["DATABASE"],
+        runner,
+        interval_seconds=app.config.get("SCHEDULER_INTERVAL", 60),
+        db_factory=db.connect,
+    )
+    app.extensions["scheduler"] = scheduler
+    if app.config.get("SCHEDULER_ENABLED", True):
+        scheduler.start()
+
+    from .api_v1 import api_bp
+    from .notification_routes import notifications_bp
+    from .users import users_bp
 
     app.register_blueprint(auth.auth_bp)
     app.register_blueprint(routes.main_bp)
+    app.register_blueprint(users_bp)
+    app.register_blueprint(notifications_bp)
+    app.register_blueprint(api_bp)
 
     # Diimpor di sini agar tema terbaca sebelum blueprint (menghindari impor melingkar).
     from . import theme as theme_module
@@ -45,6 +69,10 @@ def create_app(config: dict | None = None) -> Flask:
 
     theme_module.init_theme(app)
     init_i18n(app)
+
+    from .highlight import register_jinja as register_highlight
+
+    register_highlight(app)
 
     @app.context_processor
     def inject_globals():
@@ -61,10 +89,12 @@ def create_app(config: dict | None = None) -> Flask:
         return {
             "current_user": g.get("user"),
             "csrf_token": g.get("csrf_token", ""),
+            "can": auth.user_can,
             "app_name": APP_NAME,
             "app_version": APP_VERSION,
             "app_tagline": APP_TAGLINE,
             "app_slug": APP_SLUG,
+            "use_tailwind_cdn": not (BASE_DIR / "app" / "static" / "css" / "tailwind.css").exists(),
             "theme": g.get("theme", "system"),
             "theme_mode": g.get("theme_mode", "dark"),
             # meta terterjemahkan (label mengikuti bahasa aktif)

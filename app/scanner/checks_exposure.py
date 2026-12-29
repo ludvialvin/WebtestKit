@@ -29,9 +29,20 @@ SENSITIVE_FILES = [
 ]
 
 DIRECTORIES = [
-    "/admin", "/admin/", "/administrator/", "/wp-admin/", "/cpanel/",
-    "/phpmyadmin/", "/backup/", "/uploads/", "/files/", "/.well-known/",
-    "/api/", "/api/docs", "/swagger-ui.html", "/graphql",
+    "/admin",
+    "/admin/",
+    "/administrator/",
+    "/wp-admin/",
+    "/cpanel/",
+    "/phpmyadmin/",
+    "/backup/",
+    "/uploads/",
+    "/files/",
+    "/.well-known/",
+    "/api/",
+    "/api/docs",
+    "/swagger-ui.html",
+    "/graphql",
 ]
 
 ADMIN_HINTS = ("dashboard", "login", "admin", "console", "management", "phpmyadmin", "cpanel")
@@ -68,7 +79,11 @@ def sensitive_files(ctx: CheckContext) -> CheckOutcome:
         if resp.status_code != 200:
             continue
         content_type = (resp.headers.get("Content-Type", "") or "").lower()
-        body = resp.text[:5000] if "text" in content_type or "json" in content_type or "xml" in content_type or not content_type else ""
+        body = (
+            resp.text[:5000]
+            if "text" in content_type or "json" in content_type or "xml" in content_type or not content_type
+            else ""
+        )
         if signature is not None:
             if not _matches_signature(body, signature):
                 # tanpa signature yang cocok -> kemungkinan halaman kustom/SPA 200
@@ -88,10 +103,12 @@ def sensitive_files(ctx: CheckContext) -> CheckOutcome:
         }
         hits.append(hit)
         ctx.finding(
-            "exposed", severity,
+            "exposed",
+            severity,
             params={"path": path, "label": label, "status": resp.status_code, "length": hit["length"]},
             evidence=f"GET {url} -> HTTP {resp.status_code}, {hit['length']} bytes. Preview: {hit['preview']}",
-            location=url, confidence="high",
+            location=url,
+            confidence="high",
         )
 
     details = {"checked": checked, "found": hits}
@@ -122,9 +139,12 @@ def directory_listing(ctx: CheckContext) -> CheckOutcome:
         if "index of /" in low or "<title>directory listing" in low:
             hits.append({"path": path, "type": "listing", "status": resp.status_code})
             ctx.finding(
-                "listing", "medium", params={"path": path, "url": url, "status": resp.status_code},
+                "listing",
+                "medium",
+                params={"path": path, "url": url, "status": resp.status_code},
                 evidence=f"GET {url} -> HTTP {resp.status_code}; page contains 'Index of'",
-                location=url, confidence="high",
+                location=url,
+                confidence="high",
             )
         elif resp.status_code == 200 and any(h in low[:6000] for h in ADMIN_HINTS):
             # hanya informasikan; bukan finding berat
@@ -139,8 +159,11 @@ def directory_listing(ctx: CheckContext) -> CheckOutcome:
         return ctx.outcome("fail", 20, "check_summary.listings_found", {"count": len(listings)}, details)
     if panels:
         ctx.finding(
-            "admin_panel", "info", params={"paths": ", ".join(h["path"] for h in panels[:10])},
-            evidence="Path: " + ", ".join(h["path"] for h in panels[:10]), confidence="low",
+            "admin_panel",
+            "info",
+            params={"paths": ", ".join(h["path"] for h in panels[:10])},
+            evidence="Path: " + ", ".join(h["path"] for h in panels[:10]),
+            confidence="low",
         )
         return ctx.outcome("warn", 75, "check_summary.admin_paths", {"count": len(panels)}, details)
     return ctx.outcome("pass", 100, "check_summary.no_listings", {}, details)
@@ -180,9 +203,12 @@ def sensitive_error_pages(ctx: CheckContext) -> CheckOutcome:
     details = {"probe_url": url, "status": resp.status_code, "leaks": leaks, "length": len(body)}
     if leaks:
         ctx.finding(
-            "leak", "medium", params={"leaks": ", ".join(leaks)},
+            "leak",
+            "medium",
+            params={"leaks": ", ".join(leaks)},
             evidence=f"GET {url} -> HTTP {resp.status_code}; signals: {', '.join(leaks)}",
-            location=url, confidence="high",
+            location=url,
+            confidence="high",
         )
         return ctx.outcome("fail", 30, "check_summary.error_leaks", {"leaks": ", ".join(leaks)}, details)
     return ctx.outcome("pass", 100, "check_summary.generic_error", {"status": resp.status_code}, details)
