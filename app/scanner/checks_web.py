@@ -140,6 +140,7 @@ def xss_reflected(ctx: CheckContext) -> CheckOutcome:
     "web",
     "Mengirim payload kutip pada parameter GET dan memeriksa error SQL pada respons.",
     weight=2.5,
+    default_enabled=False,
 )
 def sqli_error_based(ctx: CheckContext) -> CheckOutcome:
     resp, err = safe_request(ctx, "GET", ctx.url)

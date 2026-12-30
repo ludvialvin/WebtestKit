@@ -50,6 +50,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "ports": list(DEFAULT_PORTS),
     "extra_paths": [],
     "checks": {},
+    # Cakupan crawler & kedalaman pengujian injeksi (angka lebih besar = lebih lambat)
+    "crawl_depth": 2,
+    "crawl_max_urls": 40,
+    "max_payloads_per_param": 6,
+    "active_injection": True,
+    # Autentikasi opsional: {"Header": "nilai"} dan/atau string cookie
+    "auth_headers": {},
+    "auth_cookie": "",
 }
 
 
@@ -167,6 +175,18 @@ def merge_config(raw: Any) -> dict[str, Any]:
         ports = sanitize_ports(raw.get("ports"))
         cfg["ports"] = ports or list(DEFAULT_PORTS)
     cfg["extra_paths"] = sanitize_extra_paths(raw.get("extra_paths") or [])
+    cfg["crawl_depth"] = _clamp_int(raw.get("crawl_depth", cfg["crawl_depth"]), cfg["crawl_depth"], 0, 4)
+    cfg["crawl_max_urls"] = _clamp_int(raw.get("crawl_max_urls", cfg["crawl_max_urls"]), cfg["crawl_max_urls"], 0, 200)
+    cfg["max_payloads_per_param"] = _clamp_int(
+        raw.get("max_payloads_per_param", cfg["max_payloads_per_param"]), cfg["max_payloads_per_param"], 1, 40
+    )
+    cfg["active_injection"] = bool(raw.get("active_injection", cfg["active_injection"]))
+    cookie = raw.get("auth_cookie")
+    if isinstance(cookie, str):
+        cfg["auth_cookie"] = cookie.strip()[:4000]
+    headers = raw.get("auth_headers")
+    if isinstance(headers, dict):
+        cfg["auth_headers"] = {str(k)[:100]: str(v)[:2000] for k, v in headers.items() if k}
 
     saved_checks = raw.get("checks")
     if isinstance(saved_checks, dict):

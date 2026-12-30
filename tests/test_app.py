@@ -1519,3 +1519,70 @@ def test_backup_routes_require_admin(app, client):
         follow_redirects=True,
     )
     assert "Retention set to 90" in resp.get_data(as_text=True)
+
+
+def test_deep_injection_detects_against_local_target(target_server):
+    """Crawler + injeksi mendalam mendeteksi XSS & SQLi pada target lokal rentan."""
+    from app.scanner import get_check, get_checks
+    from app.scanner.probe import CheckContext
+    from app.scanner.registry import merge_config
+
+    wanted = {"injection_xss_deep", "injection_sqli_deep"}
+    config = merge_config(
+        {
+            "timeout": 3,
+            "max_requests": 300,
+            "crawl_depth": 2,
+            "crawl_max_urls": 10,
+            "max_payloads_per_param": 6,
+            "active_injection": True,
+            "checks": {c.id: (c.id in wanted) for c in get_checks()},
+        }
+    )
+    site = {"id": 1, "name": "Local", "url": target_server, "host": "127.0.0.1"}
+    ctx = CheckContext(site, config, lambda *a, **k: None)
+
+    ctx.current_check = "injection_xss_deep"
+    xss = get_check("injection_xss_deep").func(ctx)
+    assert xss.status == "fail", xss.summary_key
+    assert any(f.variant == "reflected" for f in ctx.findings)
+
+    ctx.findings = []
+    ctx.current_check = "injection_sqli_deep"
+    sqli = get_check("injection_sqli_deep").func(ctx)
+    assert sqli.status == "fail", sqli.summary_key
+    assert any(f.variant == "sqli" for f in ctx.findings)
+
+
+def test_config_crawl_and_auth_fields(app, client):
+    login(client)
+    token = extract_csrf(client.get("/websites/new").get_data(as_text=True))
+    client.post("/websites/new", data={"name": "Crawl", "url": "https://crawl.example", "csrf_token": token})
+    page = client.get("/websites/1/config").get_data(as_text=True)
+    assert "Crawl depth" in page and 'name="auth_cookie"' in page and 'name="auth_headers"' in page
+    token = extract_csrf(page)
+    resp = client.post(
+        "/websites/1/config",
+        data={
+            "csrf_token": token,
+            "timeout": "5",
+            "max_requests": "200",
+            "ports": "80",
+            "checks": ["injection_xss_deep"],
+            "crawl_depth": "3",
+            "crawl_max_urls": "80",
+            "max_payloads_per_param": "8",
+            "active_injection": "on",
+            "auth_cookie": "sessionid=abc123",
+            "auth_headers": "Authorization: Bearer xyz\nX-Api-Key: k",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    conn = connect(app.config["DATABASE"])
+    cfg = json.loads(conn.execute("SELECT config FROM websites WHERE id=1").fetchone()["config"])
+    conn.close()
+    assert cfg["crawl_depth"] == 3 and cfg["crawl_max_urls"] == 80
+    assert cfg["max_payloads_per_param"] == 8 and cfg["active_injection"] is True
+    assert cfg["auth_cookie"] == "sessionid=abc123"
+    assert cfg["auth_headers"] == {"Authorization": "Bearer xyz", "X-Api-Key": "k"}

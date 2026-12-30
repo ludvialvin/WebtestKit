@@ -6,6 +6,7 @@ from . import (  # noqa: F401
     checks_exposure,
     checks_headers,
     checks_infra,
+    checks_injection,
     checks_recon,
     checks_web,
     checks_web_extra,

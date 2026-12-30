@@ -358,4 +358,152 @@ NEW_CHECKS_CATALOG: dict[str, dict[str, str]] = {
         "id": "Halaman login membocorkan detail debug ({hints})",
     },
     "check_summary.no_basic_auth": {"en": "No Basic Auth exposure", "id": "Tidak ada paparan Basic Auth"},
+    # ============================================================== injeksi mendalam
+    "check.injection_xss_deep.name": {"en": "Deep Reflected XSS", "id": "XSS Reflected Mendalam"},
+    "check.injection_xss_deep.description": {
+        "en": "Context-aware XSS across every parameter found by the crawler, verifying unencoded reflection.",
+        "id": "XSS kontekstual pada seluruh parameter yang ditemukan crawler dengan verifikasi pantulan yang tidak di-encode.",
+    },
+    "check.injection_xss_deep.find.reflected.title": {
+        "en": "Reflected XSS at '{param}'",
+        "id": "XSS reflected pada '{param}'",
+    },
+    "check.injection_xss_deep.find.reflected.desc": {
+        "en": "An unencoded XSS payload in parameter '{param}' is reflected in the response.",
+        "id": "Payload XSS tanpa encoding pada parameter '{param}' dipantulkan di respons.",
+    },
+    "check.injection_xss_deep.find.reflected.rec": {
+        "en": "Apply context-aware output encoding and a strict CSP.",
+        "id": "Terapkan encoding output sesuai konteks dan CSP ketat.",
+    },
+    "check.injection_sqli_deep.name": {"en": "Deep SQL Injection", "id": "SQL Injection Mendalam"},
+    "check.injection_sqli_deep.description": {
+        "en": "Error-based, boolean-based, and optional time-based SQL injection on crawled parameters.",
+        "id": "SQLi error-based, boolean-based, dan time-based opsional pada parameter hasil crawler.",
+    },
+    "check.injection_sqli_deep.find.sqli.title": {
+        "en": "SQL injection (error-based) at '{param}'",
+        "id": "SQL injection (error-based) pada '{param}'",
+    },
+    "check.injection_sqli_deep.find.sqli.desc": {
+        "en": "Payload '{payload}' on parameter '{param}' triggered SQL errors: {signals}",
+        "id": "Payload '{payload}' pada parameter '{param}' memicu error SQL: {signals}",
+    },
+    "check.injection_sqli_deep.find.sqli.rec": {
+        "en": "Use parameterised queries and hide SQL errors in production.",
+        "id": "Gunakan queried terparameterisasi dan sembunyikan error SQL di produksi.",
+    },
+    "check.injection_sqli_deep.find.boolean.title": {
+        "en": "SQL injection (boolean-based) at '{param}'",
+        "id": "SQL injection (boolean-based) pada '{param}'",
+    },
+    "check.injection_sqli_deep.find.boolean.desc": {
+        "en": "TRUE/FALSE conditions on parameter '{param}' produced different responses.",
+        "id": "Kondisi TRUE/FALSE pada parameter '{param}' menghasilkan respons berbeda.",
+    },
+    "check.injection_sqli_deep.find.boolean.rec": {
+        "en": "Use parameterised queries and consistent error handling.",
+        "id": "Gunakan queried terparameterisasi dan penanganan error yang konsisten.",
+    },
+    "check.injection_sqli_deep.find.time.title": {
+        "en": "SQL injection (time-based) at '{param}'",
+        "id": "SQL injection (time-based) pada '{param}'",
+    },
+    "check.injection_sqli_deep.find.time.desc": {
+        "en": "A time-delay payload on parameter '{param}' delayed the response by {delay}s.",
+        "id": "Payload jeda waktu pada parameter '{param}' menunda respons {delay} detik.",
+    },
+    "check.injection_sqli_deep.find.time.rec": {
+        "en": "Use parameterised queries; time-based confirmation needs manual review.",
+        "id": "Gunakan queried terparameterisasi; konfirmasi time-based perlu peninjauan manual.",
+    },
+    "check.injection_ssti.name": {"en": "Server-Side Template Injection", "id": "Server-Side Template Injection"},
+    "check.injection_ssti.description": {
+        "en": "Tests template expression evaluation (SSTI) on reflected parameters.",
+        "id": "Menguji evaluasi ekspresi template (SSTI) pada parameter yang terefleksi.",
+    },
+    "check.injection_ssti.find.ssti.title": {
+        "en": "SSTI at '{param}' (payload {payload})",
+        "id": "SSTI pada '{param}' (payload {payload})",
+    },
+    "check.injection_ssti.find.ssti.desc": {
+        "en": "Template expression {payload} was evaluated by the server for parameter '{param}'.",
+        "id": "Ekspresi template {payload} dievaluasi server untuk parameter '{param}'.",
+    },
+    "check.injection_ssti.find.ssti.rec": {
+        "en": "Never render user input as templates; use safe templating with escaping.",
+        "id": "Jangan pernah merender input pengguna sebagai template; gunakan template aman dengan escaping.",
+    },
+    "check.injection_command.name": {"en": "Command Injection", "id": "Command Injection"},
+    "check.injection_command.description": {
+        "en": "Tests non-destructive command injection (echo) on numeric parameters.",
+        "id": "Menguji injeksi perintah non-destruktif (echo) pada parameter numerik.",
+    },
+    "check.injection_command.find.cmdi.title": {
+        "en": "OS command injection at '{param}'",
+        "id": "Injeksi perintah OS pada '{param}'",
+    },
+    "check.injection_command.find.cmdi.desc": {
+        "en": "Command output was reflected for parameter '{param}', indicating OS command injection.",
+        "id": "Output perintah terpantul untuk parameter '{param}', mengindikasikan injeksi perintah OS.",
+    },
+    "check.injection_command.find.cmdi.rec": {
+        "en": "Avoid shell invocation with user input; use safe APIs and allowlists.",
+        "id": "Hindari pemanggilan shell dengan input pengguna; gunakan API aman dan allowlist.",
+    },
+    "check.injection_lfi.name": {"en": "Path Traversal / LFI", "id": "Path Traversal / LFI"},
+    "check.injection_lfi.description": {
+        "en": "Tests path traversal to read local files (pattern-based, non-destructive).",
+        "id": "Menguji traversal path untuk membaca file lokal (berbasis pola, non-destruktif).",
+    },
+    "check.injection_lfi.find.lfi.title": {
+        "en": "Local file inclusion at '{param}'",
+        "id": "Local file inclusion pada '{param}'",
+    },
+    "check.injection_lfi.find.lfi.desc": {
+        "en": "Payload '{payload}' on parameter '{param}' returned the content of a local file.",
+        "id": "Payload '{payload}' pada parameter '{param}' mengembalikan isi file lokal.",
+    },
+    "check.injection_lfi.find.lfi.rec": {
+        "en": "Use an allowlist of permitted files and canonicalise paths.",
+        "id": "Gunakan allowlist file yang diizinkan dan kanonikalisasi path.",
+    },
+    "check.injection_crlf.name": {"en": "CRLF / Header Injection", "id": "CRLF / Header Injection"},
+    "check.injection_crlf.description": {
+        "en": "Tests header injection via parameters (HTTP response splitting).",
+        "id": "Menguji injeksi header via parameter (response splitting).",
+    },
+    "check.injection_crlf.find.crlf.title": {"en": "CRLF injection at '{param}'", "id": "Injeksi CRLF pada '{param}'"},
+    "check.injection_crlf.find.crlf.desc": {
+        "en": "CRLF payload on parameter '{param}' injected a header into the response.",
+        "id": "Payload CRLF pada parameter '{param}' menyisipkan header ke respons.",
+    },
+    "check.injection_crlf.find.crlf.rec": {
+        "en": "Reject CR/LF in input and set headers with safe APIs.",
+        "id": "Tolak CR/LF pada input dan atur header dengan API aman.",
+    },
+    # ringkasan
+    "check_summary.ssti_found": {"en": "{count} SSTI indication(s) found", "id": "{count} indikasi SSTI ditemukan"},
+    "check_summary.ssti_none": {
+        "en": "{count} parameter(s) tested, no SSTI",
+        "id": "{count} parameter diuji, tidak ada SSTI",
+    },
+    "check_summary.cmdi_found": {
+        "en": "{count} command injection indication(s)",
+        "id": "{count} indikasi command injection",
+    },
+    "check_summary.cmdi_none": {
+        "en": "{count} parameter(s) tested, no command injection",
+        "id": "{count} parameter diuji, tidak ada command injection",
+    },
+    "check_summary.lfi_found": {"en": "{count} LFI indication(s) found", "id": "{count} indikasi LFI ditemukan"},
+    "check_summary.lfi_none": {
+        "en": "{count} parameter(s) tested, no LFI",
+        "id": "{count} parameter diuji, tidak ada LFI",
+    },
+    "check_summary.crlf_found": {"en": "{count} CRLF injection indication(s)", "id": "{count} indikasi injeksi CRLF"},
+    "check_summary.crlf_none": {
+        "en": "{count} parameter(s) tested, no CRLF injection",
+        "id": "{count} parameter diuji, tidak ada injeksi CRLF",
+    },
 }

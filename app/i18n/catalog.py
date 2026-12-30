@@ -53,6 +53,30 @@ CATALOG: dict[str, dict[str, str]] = {
     "common.theme": {"en": "Theme", "id": "Tema"},
     "common.settings": {"en": "Settings", "id": "Pengaturan"},
     "common.download": {"en": "Download", "id": "Unduh"},
+    # ------------------------------------------------------------------ konfigurasi crawl & auth
+    "config.crawl_depth": {"en": "Crawl depth", "id": "Kedalaman crawl"},
+    "config.crawl_depth_hint": {
+        "en": "How many link levels to follow (0 = only the seed URL).",
+        "id": "Berapa level tautan yang diikuti (0 = hanya URL awal).",
+    },
+    "config.crawl_max_urls": {"en": "Max pages to crawl", "id": "Maksimum halaman di-crawl"},
+    "config.max_payloads": {"en": "Payloads per parameter", "id": "Payload per parameter"},
+    "config.active_injection": {
+        "en": "Enable active injection tests (XSS, SQLi, SSTI, command injection, LFI, CRLF)",
+        "id": "Aktifkan uji injeksi aktif (XSS, SQLi, SSTI, command injection, LFI, CRLF)",
+    },
+    "config.auth_cookie": {
+        "en": "Auth cookies (for authenticated scans)",
+        "id": "Cookie autentikasi (untuk scan terautentikasi)",
+    },
+    "config.auth_headers": {
+        "en": "Auth headers (one per line: Name: value)",
+        "id": "Header autentikasi (satu per baris: Nama: nilai)",
+    },
+    "config.auth_hint": {
+        "en": "Optional. Used by the crawler and all checks so authenticated areas can be tested.",
+        "id": "Opsional. Dipakai crawler dan seluruh check agar area terautentikasi dapat diuji.",
+    },
     # ------------------------------------------------------------------ backup & retensi
     "backup.title": {"en": "Backup & Retention", "id": "Backup & Retensi"},
     "backup.subtitle": {

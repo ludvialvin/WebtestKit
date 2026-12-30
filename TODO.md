@@ -69,3 +69,6 @@ Daftar rencana pengembangan Aegira. Urutan menandakan prioritas kasar.
 - [x] Identitas Aegira: logo SVG, favicon lengkap, serta tema terang/gelap di halaman Pengaturan.
 - [x] Mode watch (`run.py --watch`) beserta panduan di README.
 - [x] Mesin i18n dengan English (default) & Bahasa Indonesia, termasuk lokalisasi hasil scan.
+- [x] **Crawler BFS** dengan batas kedalaman/jumlah URL (origin sama) untuk perluasan cakupan.
+- [x] **Mesin injeksi mendalam**: XSS kontekstual, SQLi error/boolean/time, SSTI, command injection, LFI, CRLF.
+- [x] **Scan terautentikasi** via `auth_cookie` & `auth_headers` per website (dipakai crawler & semua check).

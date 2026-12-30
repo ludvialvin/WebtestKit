@@ -30,6 +30,16 @@ class HttpProbe:
 
         self.session = requests.Session()
         self.session.max_redirects = 5
+        # Header autentikasi kustom (mis. Authorization: Bearer ...)
+        auth_headers = config.get("auth_headers") or {}
+        if isinstance(auth_headers, dict):
+            self.session.headers.update({str(k): str(v) for k, v in auth_headers.items()})
+        # Cookie sesi untuk scan terautentikasi (format "a=1; b=2")
+        for part in str(config.get("auth_cookie") or "").split(";"):
+            if "=" in part:
+                name, _, value = part.strip().partition("=")
+                if name:
+                    self.session.cookies.set(name, value)
         self.session.headers.update(
             {
                 "User-Agent": config.get("user_agent", "Aegira/1.0"),

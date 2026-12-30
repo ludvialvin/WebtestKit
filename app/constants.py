@@ -7,7 +7,7 @@ from typing import Any
 APP_NAME = "Aegira"
 APP_TAGLINE = "Security Assessment Platform"
 APP_TAGLINE_KEY = "app.tagline"
-APP_VERSION = "3.0.0"
+APP_VERSION = "3.1.0"
 
 SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"]
 

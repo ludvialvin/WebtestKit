@@ -4,6 +4,34 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [3.1.0] — 2026-12-30
+
+Peningkatan kedalaman deteksi: crawler, mesin injeksi multi-teknik, dan scan terautentikasi.
+
+### Ditambahkan
+- **Crawler BFS** (`app/scanner/crawler.py`) dengan batas kedalaman & jumlah URL pada origin yang sama,
+  mengumpulkan URL berparameter dan form untuk diuji.
+- **Mesin injeksi** (`app/scanner/injection.py`) + 6 check baru:
+  - `injection_xss_deep` — XSS kontekstual (teks/atribut/script) dengan token verifikasi unik.
+  - `injection_sqli_deep` — error-based multi-dialek, boolean-based, time-based opsional.
+  - `injection_ssti` — evaluasi ekspresi template.
+  - `injection_command` — command injection non-destruktif (echo) pada parameter numerik.
+  - `injection_lfi` — path traversal / LFI berbasis pola isi file.
+  - `injection_crlf` — CRLF / header injection.
+- **Scan terautentikasi**: konfigurasi `auth_cookie` dan `auth_headers` per website; diterapkan ke sesi
+  `HttpProbe` sehingga crawler & semua check bekerja pada area di belakang login.
+- Konfigurasi baru di halaman Config: `crawl_depth`, `crawl_max_urls`, `max_payloads_per_param`,
+  `active_injection`, `auth_cookie`, `auth_headers`.
+- 10 tes baru (crawler, injeksi XSS/SQLi/SSTI/LFI, auth sesi, end-to-end terhadap target rentan lokal).
+  Total kini 87 tes.
+- Kunci i18n untuk 6 check baru (total ~860 kunci).
+
+### Diubah
+- Check XSS/SQLi lama (`xss_reflected`, `sqli_error_based`) kini `default_enabled=False`,
+  digantikan versi mendalam; tetap tersedia bila dipilih manual.
+- `crawler` memoized per scan (`ctx._crawl_cache`) sehingga beberapa check tidak mengulang crawl.
+- Versi aplikasi naik ke **3.1.0**.
+
 ## [3.0.0] — 2026-12-30
 
 Rilis besar yang menuntaskan seluruh backlog TODO.md: fitur inti, 14 pemeriksaan

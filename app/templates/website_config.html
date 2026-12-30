@@ -51,6 +51,38 @@
                  class="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500/40">
           <span class="text-xs text-slate-700 dark:text-slate-300">{{ t("config.verify_tls") }}</span>
         </label>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="crawl_depth">{{ t("config.crawl_depth") }}</label>
+          <input id="crawl_depth" name="crawl_depth" type="number" min="0" max="4" value="{{ config.crawl_depth }}"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500">
+          <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ t("config.crawl_depth_hint") }}</p>
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="crawl_max_urls">{{ t("config.crawl_max_urls") }}</label>
+          <input id="crawl_max_urls" name="crawl_max_urls" type="number" min="0" max="200" value="{{ config.crawl_max_urls }}"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500">
+        </div>
+        <div>
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="max_payloads_per_param">{{ t("config.max_payloads") }}</label>
+          <input id="max_payloads_per_param" name="max_payloads_per_param" type="number" min="1" max="40" value="{{ config.max_payloads_per_param }}"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500">
+        </div>
+        <label class="flex items-center gap-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2.5">
+          <input type="checkbox" name="active_injection" {{ 'checked' if config.active_injection }}
+                 class="h-4 w-4 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500/40">
+          <span class="text-xs text-slate-700 dark:text-slate-300">{{ t("config.active_injection") }}</span>
+        </label>
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="auth_cookie">{{ t("config.auth_cookie") }}</label>
+          <input id="auth_cookie" name="auth_cookie" value="{{ config.auth_cookie }}" placeholder="sessionid=abc123; csrftoken=xyz"
+                 class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500">
+          <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ t("config.auth_hint") }}</p>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-600 dark:text-slate-400" for="auth_headers">{{ t("config.auth_headers") }}</label>
+          <textarea id="auth_headers" name="auth_headers" rows="2" placeholder="Authorization: Bearer eyJ...&#10;X-Api-Key: ..."
+                    class="w-full resize-y rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/60 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-sky-500">{{ auth_headers_text }}</textarea>
+        </div>
       </div>
     </div>
 

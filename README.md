@@ -96,14 +96,14 @@ Ikon diturunkan otomatis dari logo SVG agar konsisten di semua ukuran:
 - Daftar port yang dipindai dan path tambahan untuk uji file sensitif.
 - Pemilihan check per kategori (pilih semua / kosongkan), dengan bobot tiap check.
 
-### Pemeriksaan (35 check, 6 kategori)
+### Pemeriksaan (41 check, 6 kategori)
 
 | Kategori | Check |
 | --- | --- |
 | **recon** | Konektivitas & respons HTTP, pemaksaan HTTPS, fingerprint teknologi, robots.txt & security.txt, WAF/CDN detection, sitemap & tautan internal |
 | **headers** | Header keamanan, atribut cookie, kebijakan CORS, metode HTTP, mixed content, cache policy, host header injection, clickjacking |
 | **exposure** | File sensitif, directory listing, error page & stack trace, file sensitif, bucket penyimpanan terbuka, komponen rentan (CVE lokal) |
-| **web** | XSS reflected, SQLi error-based, open redirect, CSRF, JWT, GraphQL introspection, basic auth hardening |
+| **web** | XSS reflected (lama & mendalam), SQLi error/boolean/time mendalam, SSTI, command injection, LFI, CRLF, open redirect, CSRF, JWT, GraphQL, basic auth hardening |
 | **infra** | Sertifikat TLS, record DNS, SPF, DMARC, CAA, DNSSEC, zone transfer (AXFR) |
 | **network** | Port terbuka multi-thread, enumerasi subdomain, subdomain takeover (CNAME) |
 
@@ -114,6 +114,22 @@ Skor akhir 0–100 dihitung berbobot dan dipetakan ke grade A–F.
 - Halaman temuan global dengan filter tingkat, status, website, dan opsi "hanya scan terakhir".
 - Setiap temuan menampilkan deskripsi, bukti, rekomendasi, dan lokasi.
 - Status temuan dapat diubah: terbuka, terkonfirmasi, positif palsu, sudah diperbaiki.
+
+### Mesin injeksi mendalam (crawler + multi-teknik)
+- **Crawler BFS** (`app/scanner/crawler.py`): menelusuri tautan & form pada origin yang sama dengan batas
+  `crawl_depth` dan `crawl_max_urls` — bukan lagi hanya 12 tautan halaman utama.
+- **XSS kontekstual** (`injection_xss_deep`): payload dipilih sesuai konteks (teks/atribut/`<script>`),
+  token verifikasi berupa identifier unik, hanya melapor bila tag berbahaya terpantul utuh (tidak di-encode).
+- **SQLi mendalam** (`injection_sqli_deep`): error-based multi-dialek, boolean-based (perbandingan respons
+  TRUE/FALSE), dan time-based opsional (`sqli_time_based`).
+- **SSTI** (`injection_ssti`): evaluasi ekspresi `{{7*7}}`, `${7*7}`, `#{7*7}`, `<%= 7*7 %>`.
+- **Command injection** (`injection_command`): echo/time-based non-destruktif pada parameter numerik.
+- **Path traversal / LFI** (`injection_lfi`): pola isi file (`/etc/passwd`, `win.ini`) pada parameter file/path.
+- **CRLF / header injection** (`injection_crlf`): injeksi header via parameter.
+- **Scan terautentikasi**: `auth_cookie` (string cookie) dan `auth_headers` (header baris `Nama: nilai`)
+  per website — dipakai crawler & semua check untuk menguji area di balik login.
+- Semua check injeksi dapat dimatikan lewat `active_injection` di halaman Config.
+- Check XSS/SQLi lama kini nonaktif default (digantikan versi mendalam), tetap tersedia untuk kompatibilitas.
 
 ### Penjadwalan, notifikasi & perbandingan
 - **Penjadwalan scan otomatis** (tiap jam / harian / mingguan) lewat scheduler di thread latar;

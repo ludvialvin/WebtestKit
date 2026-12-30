@@ -83,6 +83,18 @@ def _template_context(**extra: Any) -> dict[str, Any]:
     return ctx
 
 
+def _parse_header_lines(text: str) -> dict[str, str]:
+    """Ubah baris 'Nama: nilai' menjadi dict header autentikasi."""
+    headers: dict[str, str] = {}
+    for line in (text or "").splitlines():
+        if ":" in line:
+            name, _, value = line.partition(":")
+            name, value = name.strip(), value.strip()
+            if name and value and len(name) < 100:
+                headers[name] = value[:2000]
+    return headers
+
+
 def _schedule_info(conn, website_id: int) -> dict[str, Any]:
     """Ringkasan jadwal scan sebuah website untuk ditampilkan di UI."""
     from .scheduler import FREQUENCIES, get_schedule
@@ -334,6 +346,14 @@ def website_config(website_id: int):
             "ports": request.form.get("ports", ""),
             "extra_paths": request.form.get("extra_paths", ""),
             "checks": raw_checks,
+            "crawl_depth": request.form.get("crawl_depth", current.get("crawl_depth", 2)),
+            "crawl_max_urls": request.form.get("crawl_max_urls", current.get("crawl_max_urls", 40)),
+            "max_payloads_per_param": request.form.get(
+                "max_payloads_per_param", current.get("max_payloads_per_param", 6)
+            ),
+            "active_injection": request.form.get("active_injection") == "on",
+            "auth_cookie": request.form.get("auth_cookie", current.get("auth_cookie", "")),
+            "auth_headers": _parse_header_lines(request.form.get("auth_headers", "")),
         }
         if not any(raw_checks.values()):
             error = "Pilih minimal satu pemeriksaan."
@@ -371,6 +391,7 @@ def website_config(website_id: int):
             "ports_text": ", ".join(str(p) for p in current["ports"]),
             "extra_paths_text": "\n".join(current["extra_paths"]),
             "schedule": _schedule_info(conn, website_id),
+            "auth_headers_text": "\n".join(f"{k}: {v}" for k, v in (current.get("auth_headers") or {}).items()),
         },
     )
 
